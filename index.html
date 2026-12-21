@@ -10,7 +10,7 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0E1613;--card:#16221E;--ink:#E7EFEB;--muted:#93A59D;--line:#27372F;--accent:#B6F01E;--accent-ink:#0B1400;--hot:#FF8A57;--soft:#1D2A10;--warn:#3A2F14;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#0E1613;--card:#16221E;--ink:#E7EFEB;--muted:#93A59D;--line:#27372F;--accent:#B6F01E;--accent-ink:#0B1400;--hot:#FF8A57;--soft:#1D2A10;--warn:#3A2F14;color-scheme:dark}
 *{box-sizing:border-box}
-body{background:var(--bg);color:var(--ink);font:16px/1.55 var(--body);padding-block:0 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 var(--body);padding-block:0 90px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
 .wrap{max-width:980px;margin:0 auto;direction:rtl;text-align:start}
 header{padding:18px 0 8px}
@@ -67,6 +67,8 @@ td.big{font:700 18px var(--display);color:var(--accent)}
 .flag{font-size:1.5em;line-height:1;vertical-align:middle}
 .gtag i{font-style:normal;color:var(--muted);font-size:12px}
 .gtag button{border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:14px}
+table.fit{table-layout:fixed}table.fit th,table.fit td{padding:8px 6px}table.fit td.l,table.fit th.l{white-space:normal;overflow-wrap:anywhere;line-height:1.35}table.fit th:first-child,table.fit td:first-child{width:auto}
+@media (max-width:520px){td.l{white-space:normal}th,td{padding:8px 6px}}
 [hidden]{display:none!important}
 @media (max-width:520px){.rowline{grid-template-columns:1fr 1fr}.rowline>*:first-child{grid-column:1/-1}}
 @media (prefers-reduced-motion:no-preference){nav button{transition:background .15s}}
@@ -145,7 +147,7 @@ function vButeuses(){
   let h=`<div class="bar">${seasonSelect("f-season",S.season)}<input id="f-q" type="search" placeholder="ابحث عن لاعبة" value="${esc(S.q)}" aria-label="بحث"><button class="btn ghost" id="exp">تصدير CSV</button></div>`;
   h+=`<div class="note">المجموع <b>موثّق</b> فقط: تُحسب الهدافات الموجودة في القوائم المُدخلة، وبعض المواسم غير مكتملة.</div>`;
   if(!S.P.length) return h+empty();
-  h+=`<div class="tbl"><table><thead><tr><th>#</th><th class="l">اللاعبة</th><th class="l">النادي</th><th>الأهداف</th></tr></thead><tbody>`;
+  h+=`<div class="tbl"><table class="fit"><colgroup><col style="width:38px"><col><col style="width:36%"><col style="width:56px"></colgroup><thead><tr><th>#</th><th class="l">اللاعبة</th><th class="l">النادي</th><th>الأهداف</th></tr></thead><tbody>`;
   list.slice(0,300).forEach(p=>{h+=`<tr class="row ${p._rk===1?"rk1":""}" data-p="${esc(p.id)}"><td>${p._rk}</td><td class="l">${esc(p.name)}</td><td class="l muted">${esc(lastClub(p,S.season))}</td><td class="big">${total(p,S.season)}</td></tr>`;
     if(S.open===p.id)h+=`<tr><td colspan="4" class="l" style="white-space:normal">${detail(p)}</td></tr>`});
   return h+`</tbody></table></div>`;
