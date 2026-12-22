@@ -1245,14 +1245,14 @@ const isImg=u=>u&&(String(u).startsWith("data:image/")||/^imgs\/[\w\-./]+$/.test
 function decorIndex(){
   const key=[S.P.length,S.clubs.length,S.coachinfo.length,S.imgmap&&Object.keys(S.imgmap.clubs).length+Object.keys(S.imgmap.players).length+Object.keys(S.imgmap.coaches).length,S.P.filter(p=>p.photo).length,S.clubs.filter(c=>c.logo).length,S.coachinfo.filter(c=>c.photo).length].join("|");
   if(S._dx&&S._dx.key===key)return S._dx;
-  const m=new Map(),add=(n,u,k)=>{n=String(n||"").trim();if(n.length<2||!isImg(u)||m.has(n))return;m.set(n,{u,k})};
+  const m=new Map(),add=(n,u,k)=>{n=String(n||"").trim();if(n.length<2)return;const ok=isImg(u),old=m.get(n);if(old&&(old.u||!ok))return;m.set(n,{u:ok?u:null,k})};
   S.clubs.forEach(c=>add(c.name,c.logo,"c"));
   Object.entries(S.imgmap.clubs).forEach(([n,u])=>add(n,u,"c"));
   S.P.forEach(p=>{add(p.name,p.photo,"p");if(p.nameAr)add(p.nameAr,p.photo,"p")});
   Object.entries(S.imgmap.players).forEach(([n,u])=>add(n,u,"p"));
   S.coachinfo.forEach(c=>add(c.name,c.photo,"o"));
   Object.entries(S.imgmap.coaches).forEach(([n,u])=>add(n,u,"o"));
-  const names=[...m.keys()].sort((a,b)=>b.length-a.length);
+  const hasImg=[...m.values()].some(x=>x.u);const names=hasImg?[...m.keys()].sort((a,b)=>b.length-a.length):[];
   const rx=names.length?new RegExp("(^|[^\\u0621-\\u064A])("+names.map(n=>n.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|")+")(?![\\u0621-\\u064A])","g"):null;
   return S._dx={key,m,rx};
 }
@@ -1270,7 +1270,7 @@ function decorate(root){
   list.forEach(n=>{
     const t=n.nodeValue,fr=document.createDocumentFragment();let last=0,rx=ix.rx;rx.lastIndex=0;let mt;
     while(mt=rx.exec(t)){
-      const start=mt.index+mt[1].length,name=mt[2],e=ix.m.get(name);if(!e)continue;
+      const start=mt.index+mt[1].length,name=mt[2],e=ix.m.get(name);if(!e||!e.u)continue;
       if(start>last)fr.appendChild(document.createTextNode(t.slice(last,start)));
       const im=document.createElement("img");im.className="dimg";im.alt="";im.src=e.u;im.width=im.height=22;im.loading="lazy";
       im.style.cssText="width:22px;height:22px;border-radius:50%;object-fit:"+(e.k==="c"?"contain":"cover")+";vertical-align:middle;margin-inline-end:5px;background:var(--soft)";
