@@ -72,6 +72,19 @@ table.fit{table-layout:fixed}table.fit th,table.fit td{padding:8px 6px}table.fit
 [hidden]{display:none!important}
 @media (max-width:520px){.rowline{grid-template-columns:1fr 1fr}.rowline>*:first-child{grid-column:1/-1}}
 @media (prefers-reduced-motion:no-preference){nav button{transition:background .15s}}
+.ccards{display:grid;gap:12px}
+.ccard{background:var(--card,#fff);border:1px solid var(--line,#e2e2dc);border-radius:12px;overflow:hidden;cursor:pointer}
+.ccard:active{opacity:.85}
+.chead{background:var(--soft,#eef1e6);padding:10px 14px;font:700 18px var(--display,inherit);color:var(--ink,#16231c);border-bottom:1px solid var(--line,#e2e2dc)}
+.cbody{display:flex;gap:14px;padding:12px 14px;align-items:center}
+.clg{flex:0 0 78px;height:78px;border-radius:10px;background:#fff;border:1px solid var(--line,#e2e2dc);display:grid;place-items:center;overflow:hidden}
+.clg img{width:100%;height:100%;object-fit:contain}
+.clg span{font:700 32px var(--display,inherit);color:var(--accent,#5a7d23)}
+.cinfo{flex:1;min-width:0}
+.cr{display:flex;gap:8px;padding:4px 0;border-bottom:1px solid var(--line,#eee);font-size:14px}
+.cr:last-child{border-bottom:0}
+.ck{color:var(--muted,#777);flex:0 0 82px}
+.cv{font-weight:600;min-width:0;overflow-wrap:anywhere}
 </style>
 
 </head><body>
@@ -399,6 +412,15 @@ function ntEditor(){
 const POS=["حارسة مرمى","مدافعة","لاعبة وسط","مهاجمة"];
 const ageOf=b=>{if(!b)return "";const t=new Date(b);if(isNaN(t))return "";return Math.floor((Date.now()-t)/31557600000)};
 const avatar=(p,sz=44)=>(p.photo&&String(p.photo).startsWith("data:image/"))?`<img src="${esc(p.photo)}" alt="" width="${sz}" height="${sz}" style="border-radius:50%;object-fit:cover;vertical-align:middle">`:`<span style="display:inline-grid;place-items:center;width:${sz}px;height:${sz}px;border-radius:50%;background:var(--soft);color:var(--accent);font:700 ${Math.round(sz/2.4)}px var(--display)">${esc((p.name||"?").trim().charAt(0))}</span>`;
+function clubCard(c){
+  const hasLogo=c.logo&&String(c.logo).startsWith("data:image/");
+  const logo=hasLogo?`<img src="${esc(c.logo)}" alt="">`:`<span>${esc((c.name||"?").trim().charAt(0))}</span>`;
+  const cur=S.P.filter(p=>p.seasons&&p.seasons[NEW]&&p.seasons[NEW].club===c.name&&num(p.seasons[NEW].goals)>0).sort((a,b)=>num(b.seasons[NEW].goals)-num(a.seasons[NEW].goals))[0];
+  let sc="";
+  if(cur)sc=`${esc(cur.name)} <b>${num(cur.seasons[NEW].goals)}</b>`;
+  else{const all=S.P.map(p=>({p,g:Object.values(p.seasons||{}).filter(x=>x.club===c.name).reduce((a,x)=>a+num(x.goals),0)})).filter(x=>x.g>0).sort((a,b)=>b.g-a.g)[0];if(all)sc=`${esc(all.p.name)} <b>${all.g}</b> <span class="muted">(تاريخياً)</span>`}
+  const row=(k,v)=>`<div class="cr"><span class="ck">${k}</span><span class="cv">${v}</span></div>`;
+  return `<div class="ccard" data-club="${esc(c.id)}"><div class="chead">${esc(c.name)}</div><div class="cbody"><div class="clg">${logo}</div><div class="cinfo">${row("المدرب",esc(c.coach||"غير مسجل"))}${row("المدينة",esc(c.city||"غير مسجلة"))}${row("هدافة الفريق",sc||"-")}</div></div></div>`}
 function vEquipes(){
   if(S.pl)return S.user?vPlayer():lockView();
   if(S.club)return vClub();
@@ -408,7 +430,7 @@ function vEquipes(){
   if(miss.length)h+=`<div class="note">يمكنك استيراد ${miss.length} فريقاً من ترتيب موسم ${sl(last)}. <button class="btn" data-impclubs="1" style="margin-inline-start:8px">استيراد الفرق</button></div>`;
   const lat=S.clubs.filter(c=>/[A-Za-z]/.test(c.name));
   if(lat.length)h+=`<div class="panel"><h2>ترجمة أسماء الفرق إلى العربية</h2><p class="muted" style="margin:0 0 8px">اكتب الاسم بالعربية ثم اضغط Enter. يتغير الاسم في كل الأقسام (اللاعبات، الترتيب، المباريات). قد يستغرق بضع ثوان.</p><table class="mini">${lat.map(c=>`<tr><td class="l" dir="auto">${esc(c.name)}</td><td><form data-form="clubren" data-id="${esc(c.id)}"><input name="ar" placeholder="الاسم بالعربية" style="width:190px" required></form></td></tr>`).join("")}</table></div>`;
-  h+=S.clubs.length?`<div class="cols">`+[...S.clubs].sort((a,b)=>a.name.localeCompare(b.name,"ar")).map(c=>{const n=S.P.filter(p=>inClub(p,c.name)).length;return `<div class="panel" style="margin:0"><h2>${esc(c.name)}</h2><p class="muted" style="margin:0 0 8px">المدرب: ${esc(c.coach||"غير مسجل")} · ${n} لاعبة</p><button class="btn" data-club="${esc(c.id)}">فتح الفريق</button></div>`}).join("")+`</div>`:`<div class="empty">لا فرق بعد. أضف فريقاً أو استورد فرق الموسم الماضي.</div>`;
+  h+=S.clubs.length?`<div class="ccards">`+[...S.clubs].sort((a,b)=>a.name.localeCompare(b.name,"ar")).map(clubCard).join("")+`</div>`:`<div class="empty">لا فرق بعد. أضف فريقاً أو استورد فرق الموسم الماضي.</div>`;
   return h;
 }
 function vClub(){
