@@ -973,6 +973,15 @@ sb.auth.onAuthStateChange((_ev,session)=>{
 });
 admUI();loadNews();
 
+/* قفل واجهة التعديل لغير المدير */
+const MUT='form[data-form],input[type=file],select[data-conat],#seed,[data-edit],[data-rm],[data-addsc],[data-delmatch],[data-delcoach],[data-codel],[data-impclubs],[data-imppl],[data-imphist],[data-rmg],[data-delhist],[data-addfree],[data-ntadd],[data-ntedit],[data-ntaddp],[data-ntaddsub],[data-ntaddgoal],[data-ntimp],[data-ntrm],[data-ntdel],[data-ntbdel],[data-rmpl],[data-rmc]';
+function lockdown(){
+  if(S.admin)return;const v=$("#view");if(!v)return;
+  v.querySelectorAll(MUT).forEach(x=>x.remove());
+  v.querySelectorAll("[data-ntpl]").forEach(x=>{x.removeAttribute("data-ntpl");x.style.cursor="default"});
+}
+const _r0=render0;render0=function(){_r0();lockdown()};
+
 render();
 S.db=db;
 (()=>{
