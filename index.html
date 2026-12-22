@@ -1076,6 +1076,10 @@ const fl=n=>{const f=flag(n||"");return f.includes("<span")?f+" ":""};
 const clogo=(n,sz=20)=>{const c=S.clubs.find(x=>x.name===n);return c&&c.logo&&String(c.logo).startsWith("data:image/")?`<img src="${esc(c.logo)}" alt="" width="${sz}" height="${sz}" style="width:${sz}px;height:${sz}px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-inline-end:6px">`:""};
 const lockNote=(t)=>S.user?upsell():`<div class="panel" style="text-align:center"><b>🔒 ${t}</b><p class="muted" style="margin:6px 0">هذا المحتوى للأعضاء المميزين. أنشئ حسابك المجاني ثم فعّل العضوية.</p><button class="btn" data-a="login">دخول / تسجيل</button></div>`
 function vJornees(){
+  if(!S._rset){
+    const pl=S.matches.filter(m=>m.season===NEW&&m.hg!=null&&m.ag!=null&&m.round);
+    if(pl.length){S.round=Math.min(ROUNDS,Math.max(1,Math.max(...pl.map(m=>+m.round||1))));S._rset=1}
+  }
   let h=vJornees0();
   if(canSee())return h;
   const i=h.indexOf('<h2 class="sec" style="margin-top:18px">هدافات 2026-27</h2>');
