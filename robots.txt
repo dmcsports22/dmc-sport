@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://dmcsports22.github.io/dmc-sport/sitemap.xml
