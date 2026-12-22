@@ -200,7 +200,7 @@ function coeditForm(){
   const c=S.coedit?S.coaches.find(x=>x.id===S.coedit):null;if(!c)return "";
   return `<form class="panel grid" data-form="coedit" data-id="${esc(c.id)}"><h2 style="grid-column:1/-1">تصحيح سجل مدرب</h2><label>الاسم<input name="name" list="dl-coaches" required value="${esc(c.name)}"></label><label>النادي<input name="club" list="dl-clubs" value="${esc(c.club||"")}"></label><label>الموسم/الفترة<input name="season" value="${esc(c.season||"")}"></label><label>مباريات<input name="p" type="number" min="0" value="${num(c.p)}"></label><label>فوز<input name="w" type="number" min="0" value="${num(c.w)}"></label><label>تعادل<input name="d" type="number" min="0" value="${num(c.d)}"></label><label>خسارة<input name="l" type="number" min="0" value="${num(c.l)}"></label><div style="grid-column:1/-1"><button class="btn" type="submit">حفظ التصحيح</button> <button type="button" class="btn ghost" data-coecancel="1">إلغاء</button></div></form>`}
 function vCoachs(){
-  if(S.cp)return S.user?coachProfile():lockView();
+  if(S.cp)return canSee()?coachProfile():lockView();
   const by={};S.CO.forEach(c=>{const a=by[c.name]??={name:c.name,p:0,w:0,d:0,l:0,clubs:new Set()};a.p+=num(c.p);a.w+=num(c.w);a.d+=num(c.d);a.l+=num(c.l);if(c.club)a.clubs.add(c.club)});
   const all=Object.values(by).sort((a,b)=>b.p-a.p||b.w-a.w||a.name.localeCompare(b.name,"ar"));
   all.forEach(a=>{a.nat=(cinfo(a.name).nat||"").trim();a.kind=!a.nat?"unk":isLocal(a.nat)?"local":"foreign"});
@@ -427,7 +427,7 @@ function clubCard(c){
   const form=pl.length?pl.map(m=>{const h=m.home===c.name,gf=h?num(m.hg):num(m.ag),ga=h?num(m.ag):num(m.hg),k=gf>ga?"w":gf<ga?"l":"d";return `<span class="fm ${k}" title="${esc(m.home)} ${num(m.hg)}-${num(m.ag)} ${esc(m.away)}">${k==="w"?"ف":k==="l"?"خ":"ت"}</span>`}).join(""):"-";
   return `<div class="ccard" data-club="${esc(c.id)}"><div class="chead">${esc(c.name)}</div><div class="cbody"><div class="clg">${logo}</div><div class="cinfo">${row("المدرب",esc(c.coach||"غير مسجل"))}${row("المدينة",esc(c.city||"غير مسجلة"))}${row("هدافة الفريق",sc||"-")}${row("آخر 5 مباريات",`<span class="fmw">${form}</span>`)}</div></div></div>`}
 function vEquipes(){
-  if(S.pl)return S.user?vPlayer():lockView();
+  if(S.pl)return canSee()?vPlayer():lockView();
   if(S.club)return vClub();
   let h=`<div class="panel"><h2>إضافة فريق</h2><form class="grid" data-form="club"><label>اسم الفريق<input name="name" required></label><label>المدرب (اختياري)<input name="coach" list="dl-coaches"></label><label>&nbsp;<button class="btn">إضافة</button></label></form></div>`;
   const last=[...new Set(S.standings.map(x=>x.season))].sort().pop();
@@ -569,7 +569,7 @@ function vJornees0(){
     const played=m.hg!=null&&m.ag!=null;
     const side=s=>[...(m.scorers||[]).filter(x=>x.side===s&&x.t!=="og").map(x=>`${x.p}${x.t==="pen"?" (ج)":""}${x.ast&&x.ast.p?" ← "+x.ast.p:""}`),...(m.scorers||[]).filter(x=>x.side!==s&&x.t==="og").map(x=>`${x.p} (ع)`)].join("، ");
     h+=`<div class="match"><div class="score"><div class="t">${clogo(m.home)}${esc(m.home)}</div><div class="r">${played?`${num(m.hg)} - ${num(m.ag)}`:"لم تُلعب"}</div><div class="t">${clogo(m.away)}${esc(m.away)}</div></div>`;
-    if(S.user)h+=`<div class="sc"><div>${m.hc?`المدرب: ${esc(m.hc)}<br>`:""}${esc(side("h"))}</div><div>${m.ac?`المدرب: ${esc(m.ac)}<br>`:""}${esc(side("a"))}</div></div>`;
+    if(canSee())h+=`<div class="sc"><div>${m.hc?`المدرب: ${esc(m.hc)}<br>`:""}${esc(side("h"))}</div><div>${m.ac?`المدرب: ${esc(m.ac)}<br>`:""}${esc(side("a"))}</div></div>`;
     h+=`<button class="btn ghost" data-edit="${id}" style="margin-top:8px">تعديل</button></div>`;
   }
   h+=`<p class="muted">(ج) ركلة جزاء، (ع) هدف في مرماها.</p>`;
@@ -622,7 +622,7 @@ function render0(){
   derive();
   $("#tabs").innerHTML=visTabs().map(([k,l])=>`<button data-tab="${k}" aria-current="${S.tab===k}">${l}</button>`).join("");
   const keep=document.activeElement&&document.activeElement.id==="f-q"?document.activeElement.selectionStart:null;
-  const v={buteuses:()=>S.user?vButeuses():lockView(),jornees:vJornees,equipes:vEquipes,nt:vNT,ntan:()=>S.user?vNTAN():lockView(),news:vNews,my:vMy,adm:vAdm,comp:vComp,pro:vPro,clubs:vClubs,coachs:vCoachs,etrangeres:()=>S.user?vEtrangeres():lockView(),records:()=>S.user?vRecords():lockView(),saisir:vSaisir}[S.tab]();
+  const v={buteuses:()=>canSee()?vButeuses():lockView(),jornees:vJornees,equipes:vEquipes,nt:vNT,ntan:()=>canSee()?vNTAN():lockView(),news:vNews,my:vMy,adm:vAdm,comp:vComp,pro:vPro,clubs:vClubs,coachs:vCoachs,etrangeres:()=>canSee()?vEtrangeres():lockView(),records:()=>canSee()?vRecords():lockView(),saisir:vSaisir}[S.tab]();
   $("#view").innerHTML=S.loaded<9?`<div class="empty">جاري التحميل…</div>`:v;
   if(keep!==null){const q=$("#f-q");q.focus();q.setSelectionRange(keep,keep)}
   $("#dl-players").innerHTML=S.P.map(p=>`<option value="${esc(p.name)}">`).join("");
@@ -847,7 +847,14 @@ const isContrib=()=>S.admin||S.role==="contributor";
 const ST_AR={pending:"قيد المراجعة",approved:"مقبول",rejected:"مرفوض"};
 const emsg=e=>String((e&&(e.message||e.code))||e||"").slice(0,140);
 function visTabs(){return TABS.filter(t=>t[0]==="saisir"||t[0]==="adm"?S.admin:t[0]==="my"?!!S.user:true).map(([k,l])=>[k,l+(k==="adm"&&S.pend.length?" ("+S.pend.length+")":"")])}
-function lockView(){return `<div class="panel" style="text-align:center"><h2>🔒 للأعضاء المسجلين</h2><p class="muted">أنشئ حسابك (مجاني) أو سجّل الدخول لمشاهدة هذا القسم.</p><p><button class="btn" data-a="login">دخول / تسجيل</button> <button class="btn ghost" data-a="lockback">رجوع</button></p></div>`}
+function canSee(){return !!(S.admin||S.prem)}
+function upsell(){
+  const p=S.pay||{},wa=String(p.wa||"").replace(/\D/g,""),em=S.user?String(S.user.email||""):"";
+  const msg=encodeURIComponent("السلام عليكم، بغيت نفعل العضوية المميزة لحساب: "+em);
+  return `<div class="panel" style="text-align:center"><h2>⭐ العضوية المميزة</h2><p class="muted">الهدافات، الأجنبيات، الأرقام القياسية، ملفات اللاعبات والمدربين، تحليل المنتخب وتفاصيل المباريات الكاملة.</p><p><b style="font-size:22px">${esc(p.price||"20 درهم / شهر")}</b></p><p class="muted">1) ادفع (CashPlus أو تحويل بنكي أو PayPal).<br>2) أرسل الإثبات عبر واتساب.<br>3) تتفعل العضوية على حسابك: <b dir="ltr">${esc(em)}</b></p>${p.note?`<p class="muted">${esc(p.note)}</p>`:""}<p>${wa?`<a class="btn" href="https://wa.me/${wa}?text=${msg}" target="_blank" rel="noopener noreferrer">واتساب: أرسل الإثبات</a> `:""}${okUrl(p.paypal)?`<a class="btn ghost" href="${esc(p.paypal)}" target="_blank" rel="noopener noreferrer">PayPal</a> `:""}<button class="btn ghost" data-a="lockback">رجوع</button></p>${!wa&&!okUrl(p.paypal)?'<p class="muted">طرق الدفع غادي تظهر قريباً.</p>':""}</div>`}
+function lockView(){
+  if(S.user&&!canSee())return upsell();
+  return `<div class="panel" style="text-align:center"><h2>🔒 للأعضاء المميزين</h2><p class="muted">أنشئ حسابك (مجاني) أو سجّل الدخول، ثم فعّل العضوية المميزة لمشاهدة هذا القسم.</p><p><button class="btn" data-a="login">دخول / تسجيل</button> <button class="btn ghost" data-a="lockback">رجوع</button></p></div>`}
 const TA="width:100%;font:16px var(--body);padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)";
 
 /* الأخبار */
@@ -863,8 +870,19 @@ const shrink=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{c
 
 /* المساهمة */
 async function loadRole(){
-  if(!S.user){S.role=null;S.reqd=false;return}
-  try{const r=await sb.from("roles").select("role,requested").eq("user_id",S.user.id).maybeSingle();if(r.error)throw r.error;S.role=r.data?r.data.role:"member";S.reqd=!!(r.data&&r.data.requested)}catch(e){S.role="member"}
+  if(!S.user){S.role=null;S.reqd=false;S.prem=false;S.premUntil=null;return}
+  try{const r=await sb.from("roles").select("*").eq("user_id",S.user.id).maybeSingle();if(r.error)throw r.error;
+    const d=r.data;S.role=d?d.role:"member";S.reqd=!!(d&&d.requested);S.premUntil=(d&&d.premium_until)||null;
+    S.prem=!!(S.admin||(d&&!("premium_until" in d))||(S.premUntil&&new Date(S.premUntil)>new Date()))}
+  catch(x){S.role=S.role||"member"}
+}
+async function loadPay(){try{const r=await sb.from("docs").select("data").eq("collection","settings").eq("id","pay").maybeSingle();if(!r.error&&r.data){S.pay=r.data.data||{};render()}}catch(_){}}
+async function loadSubs(){
+  S.subT=Date.now();
+  try{let q=sb.from("roles").select("user_id,email,role,premium_until,created_at").order("created_at",{ascending:false}).limit(25);
+    if(S.subQ)q=q.ilike("email","%"+S.subQ.replace(/[%_,()*]/g,"")+"%");
+    const r=await q;if(r.error)throw r.error;S.subs=r.data||[]}catch(x){toast("تعذّر تحميل الاشتراكات: "+emsg(x))}
+  render();
 }
 async function loadMine(){
   S.mineT=Date.now();
@@ -923,7 +941,11 @@ async function loadAdm(){
 function vAdm(){
   if(!S.admin)return lockView();
   if(Date.now()-S.admT>15000&&!S.admLoading)loadAdm();
-  let h=`<div class="panel"><h2>طلبات الانضمام (${S.reqs.length})</h2>`+(S.reqs.length?`<table class="mini">${S.reqs.map(r=>`<tr><td class="l">${esc(r.email)}${r.note?`<br><span class="muted">${esc(r.note)}</span>`:""}</td><td><button class="btn" data-a="rl" data-uid="${esc(r.user_id)}" data-role="contributor">قبول</button> <button class="btn ghost" data-a="rl" data-uid="${esc(r.user_id)}" data-role="member">رفض</button></td></tr>`).join("")}</table>`:`<p class="muted">لا توجد طلبات.</p>`)+`</div>`;
+  if(!S.subT&&!S.subLoading)loadSubs();
+  const pay=S.pay||{};
+  let h=`<div class="panel"><h2>⭐ الاشتراكات</h2><form class="bar" data-xform="subq" style="gap:6px"><input name="q" placeholder="بحث بالإيميل" dir="ltr" value="${esc(S.subQ||"")}"><button class="btn" type="submit">بحث</button></form>`+((S.subs&&S.subs.length)?`<table class="mini">${S.subs.map(r=>{const on=r.premium_until&&new Date(r.premium_until)>new Date();return `<tr><td class="l" dir="ltr" style="text-align:left">${esc(r.email||"")}<br><span class="muted" dir="rtl">${on?"⭐ حتى "+fdate(r.premium_until):"غير مشترك"}</span></td><td><button class="btn" data-a="pm" data-uid="${esc(r.user_id)}" data-m="1">+1 شهر</button> <button class="btn" data-a="pm" data-uid="${esc(r.user_id)}" data-m="3">+3</button> <button class="btn" data-a="pm" data-uid="${esc(r.user_id)}" data-m="12">+12</button>${r.premium_until?` <button class="btn ghost" data-a="pm" data-uid="${esc(r.user_id)}" data-m="0">إلغاء</button>`:""}</td></tr>`}).join("")}</table>`:`<p class="muted">لا نتائج.</p>`)+`<p class="muted" style="margin:6px 0 0">الأحدث تسجيلاً أولاً. الإضافة كتبدا من تاريخ اليوم، أو من نهاية الاشتراك الحالي إلا كان ساري.</p></div>`;
+  h+=`<form class="panel grid" data-xform="pay"><h2 style="grid-column:1/-1">إعدادات الدفع (كتبان للمشتركين المحتملين)</h2><label>السعر<input name="price" value="${esc(pay.price||"20 درهم / شهر")}"></label><label>رقم واتساب (مع رمز الدولة، مثلاً 2126...)<input name="wa" dir="ltr" value="${esc(pay.wa||"")}"></label><label>رابط PayPal.me<input name="paypal" dir="ltr" placeholder="https://paypal.me/..." value="${esc(pay.paypal||"")}"></label><label style="grid-column:1/-1">ملاحظة الدفع (مثلاً اسمك ورقم CashPlus أو RIB)<textarea name="note" rows="3" style="${TA}">${esc(pay.note||"")}</textarea></label><label>&nbsp;<button class="btn" type="submit">حفظ</button></label></form>`;
+  h+=`<div class="panel"><h2>طلبات الانضمام (${S.reqs.length})</h2>`+(S.reqs.length?`<table class="mini">${S.reqs.map(r=>`<tr><td class="l">${esc(r.email)}${r.note?`<br><span class="muted">${esc(r.note)}</span>`:""}</td><td><button class="btn" data-a="rl" data-uid="${esc(r.user_id)}" data-role="contributor">قبول</button> <button class="btn ghost" data-a="rl" data-uid="${esc(r.user_id)}" data-role="member">رفض</button></td></tr>`).join("")}</table>`:`<p class="muted">لا توجد طلبات.</p>`)+`</div>`;
   h+=`<div class="panel"><h2>اقتراحات تنتظر المراجعة (${S.pend.length})</h2>`+(S.pend.length?S.pend.map(p=>`<div style="border-top:1px solid var(--line);padding:8px 0"><b>${esc(p.summary)}</b><br><span class="muted">من ${esc(p.user_email||"")} · ${fdate(p.created_at)}</span><br>المصدر: ${okUrl(p.source)?`<a href="${esc(p.source)}" target="_blank" rel="noopener noreferrer">${esc(p.source)}</a>`:esc(p.source)}<div class="bar" style="margin:6px 0 0"><input data-reason="${esc(p.id)}" placeholder="سبب الرفض (اختياري)"><button class="btn" data-a="rv" data-id="${esc(p.id)}" data-ok="1">قبول</button><button class="btn red" data-a="rv" data-id="${esc(p.id)}" data-ok="0">رفض</button></div></div>`).join(""):`<p class="muted">لا توجد اقتراحات.</p>`)+`</div>`;
   h+=`<div class="panel"><h2>المساهمون (${S.contribs.length})</h2>`+(S.contribs.length?`<table class="mini">${S.contribs.map(r=>`<tr><td class="l">${esc(r.email)}</td><td><button class="btn ghost" data-a="rl" data-uid="${esc(r.user_id)}" data-role="member">سحب</button></td></tr>`).join("")}</table>`:`<p class="muted">لا يوجد.</p>`)+`</div>`;
   h+=`<div class="panel"><h2>السجل (آخر 15)</h2>`+(S.hist.length?`<table class="mini">${S.hist.map(p=>`<tr><td class="l">${esc(p.summary)}<br><span class="muted">${esc(p.user_email||"")} · ${fdate(p.reviewed_at)}${p.reason?" · "+esc(p.reason):""}</span></td><td>${ST_AR[p.status]||p.status}</td></tr>`).join("")}</table>`:`<p class="muted">فارغ.</p>`)+`</div>`;
@@ -934,8 +956,8 @@ function vAdm(){
 function admUI(){
   const el=$("#adm");if(!el)return;
   if(S.user){
-    const lbl=S.admin?"المدير":S.role==="contributor"?"مساهم":"عضو";
-    el.innerHTML=`<div class="admbox">✓ ${esc(lbl)} <span class="muted" style="font-weight:500;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" dir="ltr">${esc(S.user.email||"")}</span>${S.admin?` <button class="btn ghost" id="adm-imp">استيراد البيانات</button>`:""} <button class="btn ghost" id="adm-out">خروج</button> <span id="adm-msg"></span></div>`;
+    const lbl=S.admin?"المدير":S.role==="contributor"?"مساهم":S.prem?("عضو مميز ⭐"+(S.premUntil?" حتى "+fdate(S.premUntil):"")):"عضو";
+    el.innerHTML=`<div class="admbox">✓ ${esc(lbl)} <span class="muted" style="font-weight:500;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" dir="ltr">${esc(S.user.email||"")}</span>${!S.admin&&!S.prem?` <button class="btn" data-a="upsell">⭐ اشترك</button>`:""}${S.admin?` <button class="btn ghost" id="adm-imp">استيراد البيانات</button>`:""} <button class="btn ghost" id="adm-out">خروج</button> <span id="adm-msg"></span></div>`;
   }else if(S.admOpen){
     el.innerHTML=`<form class="admbox" id="adm-form"><div style="width:100%"><button type="button" class="btn ${S.admMode==="in"?"":"ghost"}" data-m="in">دخول</button> <button type="button" class="btn ${S.admMode==="up"?"":"ghost"}" data-m="up">حساب جديد</button></div><input type="email" id="adm-e" placeholder="الإيميل" autocomplete="username" required><input type="password" id="adm-p" placeholder="كلمة السر (6 أحرف على الأقل)" minlength="6" autocomplete="${S.admMode==="in"?"current-password":"new-password"}" required><button class="btn" type="submit">${S.admMode==="in"?"دخول":"إنشاء الحساب"}</button> <button class="btn ghost" type="button" id="adm-x">إلغاء</button></form>`;
   }else el.innerHTML=`<button class="btn ghost admbtn" id="adm-open" aria-label="دخول">🔐</button>`;
@@ -978,6 +1000,13 @@ document.addEventListener("submit",async e=>{
       const r=await sb.rpc("request_contributor",{p_note:(new FormData(f).get("note")||"")});
       if(r.error){toast("تعذّر الإرسال: "+emsg(r.error));return}
       S.reqd=true;toast("تم إرسال الطلب ✓");render()}
+    else if(k==="subq"){S.subQ=String(new FormData(f).get("q")||"").trim();delete f.dataset.dirty;loadSubs()}
+    else if(k==="pay"){
+      const d=Object.fromEntries(new FormData(f));const pp=(d.paypal||"").trim();if(pp&&!okUrl(pp)){toast("رابط PayPal غير صالح (خاصو يبدا بـ https://)");return}
+      const data={price:(d.price||"").trim().slice(0,60),wa:String(d.wa||"").replace(/\D/g,"").slice(0,20),paypal:pp,note:(d.note||"").trim().slice(0,400)};
+      const r=await sb.from("docs").upsert({collection:"settings",id:"pay",data,updated_at:new Date().toISOString()});
+      if(r.error){toast("تعذّر الحفظ: "+emsg(r.error));return}
+      S.pay=data;delete f.dataset.dirty;toast("تم الحفظ ✓");render()}
     else if(k.startsWith("p-"))await submitProp(k,f);
   }catch(err){toast("خطأ: "+emsg(err))}
   finally{if(b)b.disabled=false}
@@ -994,6 +1023,12 @@ document.addEventListener("click",async e=>{
     t.disabled=true;const r=await sb.rpc("review_proposal",{p_id:D.id,p_approve:ok,p_reason:reason||null});
     if(r.error){toast("تعذّر: "+emsg(r.error));t.disabled=false;return}
     toast(ok?"تم القبول ونُشرت المعلومة ✓":"تم الرفض");Object.keys(subs).forEach(pushColl);loadAdm()}
+  else if(D.a==="upsell"){S.pl=null;S.cp=null;S.club=null;S.tab="buteuses";render()}
+  else if(D.a==="pm"){
+    const row=(S.subs||[]).find(x=>x.user_id===D.uid);let until=null;
+    if(D.m!=="0"){const b=row&&row.premium_until&&new Date(row.premium_until)>new Date()?new Date(row.premium_until):new Date();b.setMonth(b.getMonth()+Number(D.m));until=b.toISOString()}
+    const r=await sb.from("roles").update({premium_until:until}).eq("user_id",D.uid);
+    if(r.error){toast("تعذّر: "+emsg(r.error));return}toast("تم ✓");loadSubs()}
   else if(D.a==="rl"){
     const r=await sb.from("roles").update({role:D.role,requested:false}).eq("user_id",D.uid);
     if(r.error){toast("تعذّر: "+emsg(r.error));return}toast("تم ✓");loadAdm()}
@@ -1002,11 +1037,11 @@ sb.auth.onAuthStateChange((_ev,session)=>{
   const nu=session?session.user:null;
   if((nu&&S.user&&nu.id===S.user.id)||(!nu&&!S.user)){if(nu)S.user=nu;return}
   S.user=nu;S.admin=!!(S.user&&String(S.user.email||"").toLowerCase()===ADMIN_EMAIL);
-  if(!S.user){S.admMode="in";S.role=null;S.reqd=false;S.pend=[];if(["my","adm","saisir"].includes(S.tab))S.tab="jornees"}
+  if(!S.user){S.admMode="in";S.role=null;S.reqd=false;S.prem=false;S.premUntil=null;S.pend=[];S.subs=null;S.subT=0;if(["my","adm","saisir"].includes(S.tab))S.tab="jornees"}
   admUI();render();
   if(S.user)setTimeout(async()=>{await loadRole();admUI();render();if(S.admin)loadAdm()},0);
 });
-admUI();loadNews();
+admUI();loadNews();loadPay();
 
 /* قفل واجهة التعديل لغير المدير */
 const MUT='form[data-form],input[type=file],select[data-conat],#seed,[data-edit],[data-rm],[data-addsc],[data-delmatch],[data-delcoach],[data-coedit],[data-coecancel],[data-codel],[data-impclubs],[data-imppl],[data-imphist],[data-rmg],[data-delhist],[data-addfree],[data-ntadd],[data-ntedit],[data-ntaddp],[data-ntaddsub],[data-ntaddgoal],[data-ntimp],[data-ntrm],[data-ntdel],[data-ntbdel],[data-rmpl],[data-rmc]';
@@ -1035,19 +1070,19 @@ const _r0=render0;render0=function(){_r0();lockdown();restoreDrafts()};
 
 /* ---------- قفل الزوار، الأعلام، الشعارات ---------- */
 const LOCKED=["buteuses","ntan","etrangeres","records"];
-const _vt=visTabs;visTabs=function(){return _vt().map(([k,l])=>[k,(!S.user&&LOCKED.includes(k)?"🔒 ":"")+l])};
+const _vt=visTabs;visTabs=function(){return _vt().map(([k,l])=>[k,(!canSee()&&LOCKED.includes(k)?"🔒 ":"")+l])};
 const fl=n=>{const f=flag(n||"");return f.includes("<span")?f+" ":""};
 const clogo=(n,sz=20)=>{const c=S.clubs.find(x=>x.name===n);return c&&c.logo&&String(c.logo).startsWith("data:image/")?`<img src="${esc(c.logo)}" alt="" width="${sz}" height="${sz}" style="width:${sz}px;height:${sz}px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-inline-end:6px">`:""};
-const lockNote=(t)=>`<div class="panel" style="text-align:center"><b>🔒 ${t}</b><p class="muted" style="margin:6px 0">أنشئ حسابك المجاني لمشاهدة التفاصيل.</p><button class="btn" data-a="login">دخول / تسجيل</button></div>`;
+const lockNote=(t)=>S.user?upsell():`<div class="panel" style="text-align:center"><b>🔒 ${t}</b><p class="muted" style="margin:6px 0">هذا المحتوى للأعضاء المميزين. أنشئ حسابك المجاني ثم فعّل العضوية.</p><button class="btn" data-a="login">دخول / تسجيل</button></div>`
 function vJornees(){
   let h=vJornees0();
-  if(S.user)return h;
+  if(canSee())return h;
   const i=h.indexOf('<h2 class="sec" style="margin-top:18px">هدافات 2026-27</h2>');
   if(i>=0)h=h.slice(0,i)+lockNote("هدافات الموسم والتفاصيل للمسجلين");
   return h;
 }
 function vNT(){
-  if(S.user)return vNT0();
+  if(canSee())return vNT0();
   const ms=[...S.nt].sort((a,b)=>(b.date||"").localeCompare(a.date||""));
   const yr=m=>(m.date||"").slice(0,4);
   const ys=[];for(let y=new Date().getFullYear();y>=2020;y--)ys.push(String(y));
