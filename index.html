@@ -85,6 +85,9 @@ table.fit{table-layout:fixed}table.fit th,table.fit td{padding:8px 6px}table.fit
 .cr:last-child{border-bottom:0}
 .ck{color:var(--muted,#777);flex:0 0 82px}
 .cv{font-weight:600;min-width:0;overflow-wrap:anywhere}
+.fmw{display:inline-flex;gap:4px}
+.fm{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff}
+.fm.w{background:#3f8f3a}.fm.d{background:#9a9a94}.fm.l{background:#c0392b}
 </style>
 
 </head><body>
@@ -420,7 +423,9 @@ function clubCard(c){
   if(cur)sc=`${esc(cur.name)} <b>${num(cur.seasons[NEW].goals)}</b>`;
   else{const all=S.P.map(p=>({p,g:Object.values(p.seasons||{}).filter(x=>x.club===c.name).reduce((a,x)=>a+num(x.goals),0)})).filter(x=>x.g>0).sort((a,b)=>b.g-a.g)[0];if(all)sc=`${esc(all.p.name)} <b>${all.g}</b> <span class="muted">(تاريخياً)</span>`}
   const row=(k,v)=>`<div class="cr"><span class="ck">${k}</span><span class="cv">${v}</span></div>`;
-  return `<div class="ccard" data-club="${esc(c.id)}"><div class="chead">${esc(c.name)}</div><div class="cbody"><div class="clg">${logo}</div><div class="cinfo">${row("المدرب",esc(c.coach||"غير مسجل"))}${row("المدينة",esc(c.city||"غير مسجلة"))}${row("هدافة الفريق",sc||"-")}</div></div></div>`}
+  const pl=S.matches.filter(m=>(m.home===c.name||m.away===c.name)&&m.hg!==undefined&&m.hg!==null&&m.hg!==""&&m.ag!==undefined&&m.ag!==null&&m.ag!=="").sort((a,b)=>num(b.round)-num(a.round)||num(b.n)-num(a.n)).slice(0,5).reverse();
+  const form=pl.length?pl.map(m=>{const h=m.home===c.name,gf=h?num(m.hg):num(m.ag),ga=h?num(m.ag):num(m.hg),k=gf>ga?"w":gf<ga?"l":"d";return `<span class="fm ${k}" title="${esc(m.home)} ${num(m.hg)}-${num(m.ag)} ${esc(m.away)}">${k==="w"?"ف":k==="l"?"خ":"ت"}</span>`}).join(""):"-";
+  return `<div class="ccard" data-club="${esc(c.id)}"><div class="chead">${esc(c.name)}</div><div class="cbody"><div class="clg">${logo}</div><div class="cinfo">${row("المدرب",esc(c.coach||"غير مسجل"))}${row("المدينة",esc(c.city||"غير مسجلة"))}${row("هدافة الفريق",sc||"-")}${row("آخر 5 مباريات",`<span class="fmw">${form}</span>`)}</div></div></div>`}
 function vEquipes(){
   if(S.pl)return S.user?vPlayer():lockView();
   if(S.club)return vClub();
