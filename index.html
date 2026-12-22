@@ -868,7 +868,10 @@ function vNews(){
   if(!S.news.length)return h+`<div class="empty">لا توجد أخبار بعد.</div>`;
   return h+S.news.map(n=>`<article class="panel"><div class="muted" style="font-size:13px">${esc(n.platform||"")} · ${fdate(n.created_at)}</div><h2 style="margin:4px 0">${esc(n.title)}</h2>${n.image&&String(n.image).startsWith("data:image/")?`<img src="${esc(n.image)}" alt="" style="max-width:100%;border-radius:10px;margin:6px 0">`:""}<p style="white-space:pre-wrap;margin:6px 0">${esc(n.body||"")}</p>${okUrl(n.url)?`<a class="btn ghost" href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">فتح المنشور الأصلي</a>`:""}${S.admin?` <button class="btn ghost" data-a="nwdel" data-id="${esc(n.id)}">حذف</button>`:""}</article>`).join("");
 }
-const shrink=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,900/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.72))};im.onerror=rej;im.src=r.result};r.onerror=rej;r.readAsDataURL(f)});
+const shrink=async f=>{const draw=(src,w,h)=>{const k=Math.min(1,900/Math.max(w,h));const c=document.createElement("canvas");c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext("2d").drawImage(src,0,0,c.width,c.height);return c.toDataURL("image/jpeg",.72)};
+  try{if(window.createImageBitmap){const bm=await createImageBitmap(f);const r=draw(bm,bm.width,bm.height);if(bm.close)bm.close();return r}}catch(_){}
+  try{const u=URL.createObjectURL(f);try{return await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(draw(im,im.width,im.height));im.onerror=()=>rej(new Error("img"));im.src=u})}finally{URL.revokeObjectURL(u)}}catch(_){}
+  return await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>res(draw(im,im.width,im.height));im.onerror=()=>rej(new Error("img"));im.src=r.result};r.onerror=()=>rej(new Error("read"));r.readAsDataURL(f)})};
 
 /* المساهمة */
 async function loadRole(){
@@ -1005,7 +1008,7 @@ document.addEventListener("submit",async e=>{
   try{
     if(k==="news"){
       const d=Object.fromEntries(new FormData(f));let image=null;const file=f.querySelector("input[type=file]").files[0];
-      if(file)image=await shrink(file);
+      if(file){try{image=await shrink(file)}catch(_){toast("تعذّر قراءة الصورة. اختارها من جديد (من المعرض) أو انشر بلا صورة");return}}
       const url=(d.url||"").trim();if(url&&!okUrl(url)){toast("الرابط غير صالح (خاصو يبدا بـ https://)");return}
       const r=await sb.from("news").insert({title:d.title.trim(),body:(d.body||"").trim(),url:url||null,platform:d.platform,image,author:S.user.email});
       if(r.error){toast("تعذّر النشر: "+emsg(r.error));return}
