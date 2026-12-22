@@ -91,7 +91,7 @@ document.documentElement.dir="rtl";document.documentElement.lang="ar";
 const NEW="2026-2027",ROUNDS=22,PER=6;
 const TABS=[["news","الأخبار"],["buteuses","الهدافات"],["jornees","موسم 2026-27"],["equipes","الفرق"],["nt","المنتخب"],["ntan","تحليل المنتخب"],["clubs","الترتيب"],["pro","البطولة برو (رجال)"],["comp","المنافسات"],["coachs","المدربون"],["etrangeres","الأجنبيات"],["records","أرقام قياسية"],["saisir","إدخال"],["my","مساهمة"],["adm","إدارة"]];
 const SEASONS=["2020-2021","2021-2022","2022-2023","2023-2024","2024-2025","2025-2026",NEW];
-const S={coedit:null,tab:"buteuses",season:"all",q:"",open:null,cstand:"2025-2026",round:1,edit:null,draft:null,players:[],coaches:[],standings:[],titles:[],matches:[],clubs:[],nt:[],ntb:[],nty:null,coachinfo:[],cp:null,ntd:null,nte:null,ret:null,club:null,pl:null,mode:"n",db:null,admin:false,canWrite:true,loaded:0,P:[],ST:[],CO:[]};
+const S={coedit:null,tab:"jornees",season:"all",q:"",open:null,cstand:"2025-2026",round:1,edit:null,draft:null,players:[],coaches:[],standings:[],titles:[],matches:[],clubs:[],nt:[],ntb:[],nty:null,coachinfo:[],cp:null,ntd:null,nte:null,ret:null,club:null,pl:null,mode:"n",db:null,admin:false,canWrite:true,loaded:0,P:[],ST:[],CO:[]};
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const num=v=>{const n=Number(v);return Number.isFinite(n)?n:0};
@@ -148,7 +148,7 @@ function vButeuses(){
   h+=`<div class="note">المجموع <b>موثّق</b> فقط: تُحسب الهدافات الموجودة في القوائم المُدخلة، وبعض المواسم غير مكتملة.</div>`;
   if(!S.P.length) return h+empty();
   h+=`<div class="tbl"><table class="fit"><colgroup><col style="width:38px"><col><col style="width:36%"><col style="width:56px"></colgroup><thead><tr><th>#</th><th class="l">اللاعبة</th><th class="l">النادي</th><th>الأهداف</th></tr></thead><tbody>`;
-  list.slice(0,300).forEach(p=>{h+=`<tr class="row ${p._rk===1?"rk1":""}" data-p="${esc(p.id)}"><td>${p._rk}</td><td class="l">${esc(p.name)}</td><td class="l muted">${esc(lastClub(p,S.season))}</td><td class="big">${total(p,S.season)}</td></tr>`;
+  list.slice(0,300).forEach(p=>{h+=`<tr class="row ${p._rk===1?"rk1":""}" data-p="${esc(p.id)}"><td>${p._rk}</td><td class="l">${esc(p.name)}</td><td class="l muted">${clogo(lastClub(p,S.season),18)}${esc(lastClub(p,S.season))}</td><td class="big">${total(p,S.season)}</td></tr>`;
     if(S.open===p.id)h+=`<tr><td colspan="4" class="l" style="white-space:normal">${detail(p)}</td></tr>`});
   return h+`</tbody></table></div>`;
 }
@@ -167,7 +167,7 @@ function vClubs(){
   let h=`<div class="bar">${seasonSelect("f-cs",S.cstand,false,seasons.length?seasons:SEASONS)}</div>`;
   const rows=S.ST.filter(x=>x.season===S.cstand).sort((a,b)=>num(b.pts)-num(a.pts)||(num(b.gf)-num(b.ga))-(num(a.gf)-num(a.ga))||num(b.gf)-num(a.gf));
   if(S.cstand===NEW)h+=`<div class="note">ترتيب 2026-27 يُحسب تلقائياً من المباريات التي أدخلت نتيجتها.</div>`;
-  h+=rows.length?`<div class="tbl"><table><thead><tr><th>#</th><th class="l">النادي</th><th>لعب</th><th>فاز</th><th>تعادل</th><th>خسر</th><th>له</th><th>عليه</th><th>الفارق</th><th>النقاط</th></tr></thead><tbody>`+rows.map((x,i)=>`<tr><td>${i+1}</td><td class="l">${esc(x.club)}</td><td>${num(x.p)}</td><td>${num(x.w)}</td><td>${num(x.d)}</td><td>${num(x.l)}</td><td>${num(x.gf)}</td><td>${num(x.ga)}</td><td style="direction:ltr">${num(x.gf)-num(x.ga)}</td><td class="big">${num(x.pts)}</td></tr>`).join("")+`</tbody></table></div>`:`<div class="empty">لا يوجد ترتيب لهذا الموسم بعد.</div>`;
+  h+=rows.length?`<div class="tbl"><table><thead><tr><th>#</th><th class="l">النادي</th><th>لعب</th><th>فاز</th><th>تعادل</th><th>خسر</th><th>له</th><th>عليه</th><th>الفارق</th><th>النقاط</th></tr></thead><tbody>`+rows.map((x,i)=>`<tr><td>${i+1}</td><td class="l">${clogo(x.club,18)}${esc(x.club)}</td><td>${num(x.p)}</td><td>${num(x.w)}</td><td>${num(x.d)}</td><td>${num(x.l)}</td><td>${num(x.gf)}</td><td>${num(x.ga)}</td><td style="direction:ltr">${num(x.gf)-num(x.ga)}</td><td class="big">${num(x.pts)}</td></tr>`).join("")+`</tbody></table></div>`:`<div class="empty">لا يوجد ترتيب لهذا الموسم بعد.</div>`;
   const tit={};S.titles.forEach(t=>tit[t.club]=(tit[t.club]||0)+1);
   const tl=Object.entries(tit).sort((a,b)=>b[1]-a[1]);
   const agg={};S.ST.forEach(x=>{const a=agg[x.club]??={j:0,g:0,n:0,p:0,s:0};a.j+=num(x.p);a.g+=num(x.w);a.n+=num(x.d);a.p+=num(x.l);a.s++});
@@ -349,7 +349,7 @@ function ntPlEditor(){
   const p=S.P.find(x=>x.id===S.ntp);if(!p){S.ntp=null;return ""}
   const gk=p.pos==="حارسة مرمى";
   return `<button class="btn ghost" data-ntplcancel="1">‹ رجوع</button><div class="panel"><h2>${esc(p.name)}</h2><p class="muted" style="margin:0 0 8px">المجموع الحالي: ${p.ntCaps} مباراة · ${p.ntMin} دقيقة · ${p.ntGoals} هدف · ${p.ntAst} تمريرة${gk?` · ${p.ntCs} شباك نظيفة`:""}. الأرقام أدناه هي <b>الرصيد قبل التتبع</b>، تُضاف إليه المباريات المسجلة تلقائياً.</p><form class="grid" data-form="ntpl" data-id="${esc(p.id)}"><label>الاسم<input name="name" value="${esc(p.name)}" required></label><label>تاريخ الميلاد<input name="birth" type="date" value="${esc(p.birth||"")}"></label><label>مركز اللعب<select name="pos"><option value="">-</option>${POS.map(x=>`<option${x===p.pos?" selected":""}>${x}</option>`).join("")}</select></label><label>مباريات (رصيد)<input name="c" type="number" min="0" value="${num(p.ntCapsBase)}"></label><label>دقائق (رصيد)<input name="m" type="number" min="0" value="${num(p.ntMinBase)}"></label><label>أهداف (رصيد)<input name="g" type="number" min="0" value="${num(p.ntGoalsBase)}"></label><label>تمريرات حاسمة (رصيد)<input name="a" type="number" min="0" value="${num(p.ntAstBase)}"></label><label>شباك نظيفة (رصيد، للحارسات)<input name="cs" type="number" min="0" value="${num(p.ntCsBase)}"></label><label>&nbsp;<button class="btn">حفظ</button></label></form></div>`}
-function vNT(){
+function vNT0(){
   if(S.ntp)return ntPlEditor();
   if(S.nte){try{return ntEditor()}catch(err){S.nte=null;return `<div class="panel"><b>خطأ في فتح المباراة:</b> ${esc(String(err&&err.message||err))}</div>`+vNT()}}
   const ms=[...S.nt].sort((a,b)=>(b.date||"").localeCompare(a.date||""));
@@ -361,7 +361,7 @@ function vNT(){
   const msY=cur==="all"?ms:ms.filter(m=>yr(m)===cur);
   {let w=0,d=0,l=0,g=0,c=0;msY.forEach(m=>{const a=num(m.gf),b=num(m.ga);g+=a;c+=b;a>b?w++:a<b?l++:d++});
   h+=`<div class="chips" style="margin:10px 0">${["all",...ys].map(y=>`<button type="button" class="chip${cur===y?" on":""}" data-nty="${y}"${cur===y?' style="background:var(--accent);color:var(--accent-ink)"':""}>${y==="all"?"الكل":y} <small>(${y==="all"?ms.length:ms.filter(m=>yr(m)===y).length})</small></button>`).join("")}</div><p class="muted" style="margin:0 0 8px">${cur==="all"?"كل السنوات":"سنة "+cur}: ${msY.length} مباراة · ${w} فوز · ${d} تعادل · ${l} خسارة · الأهداف ${g}-${c}</p>`;}
-  h+=(msY.length?"":`<div class="empty">لا مباريات في هذه السنة.</div>`)+msY.map(m=>`<div class="match"><div class="score"><div class="t">المغرب</div><div class="r">${num(m.gf)} - ${num(m.ga)}</div><div class="t">${esc(m.opp)}</div></div><div class="sc"><div>${esc(m.date||"")} · ${esc(m.comp||"")} · ${VEN[m.venue]||""}</div><div>${m.coach?`المدرب: ${esc(m.coach)}`:""}</div></div><div class="muted" style="margin-top:6px;font-size:14px">${(m.xi||m.played||[]).length?`الأساسيات: ${esc((m.xi||m.played||[]).map(pname).join("، "))}`:"لا توجد تشكيلة بعد"}${(m.subs||[]).length?`<br>التغييرات: ${esc((m.subs||[]).map(x=>pname(x.in)+(x.min?" ("+x.min+"')":"")+" ← "+pname(x.out)).join("، "))}`:""}${(m.bench||[]).length?`<br>الاحتياط: ${esc((m.bench||[]).map(pname).join("، "))}`:""}${(m.scorers||[]).length?`<br>الأهداف: ${esc((m.scorers||[]).map(x=>pname(x)+(x.min?" "+x.min+"'":"")+(x.type==="pen"?" (ص)":x.type==="og"?" (ع.م)":"")+(x.ast&&x.ast.p?" ← "+pname(x.ast):"")).join("، "))}`:""}</div><button class="btn ghost" data-ntedit="${esc(m.id)}" style="margin-top:8px">تعديل</button></div>`).join("");
+  h+=(msY.length?"":`<div class="empty">لا مباريات في هذه السنة.</div>`)+msY.map(m=>`<div class="match"><div class="score"><div class="t">${fl("المغرب")}المغرب</div><div class="r">${num(m.gf)} - ${num(m.ga)}</div><div class="t">${fl(m.opp)}${esc(m.opp)}</div></div><div class="sc"><div>${esc(m.date||"")} · ${esc(m.comp||"")} · ${VEN[m.venue]||""}</div><div>${m.coach?`المدرب: ${esc(m.coach)}`:""}</div></div><div class="muted" style="margin-top:6px;font-size:14px">${(m.xi||m.played||[]).length?`الأساسيات: ${esc((m.xi||m.played||[]).map(pname).join("، "))}`:"لا توجد تشكيلة بعد"}${(m.subs||[]).length?`<br>التغييرات: ${esc((m.subs||[]).map(x=>pname(x.in)+(x.min?" ("+x.min+"')":"")+" ← "+pname(x.out)).join("، "))}`:""}${(m.bench||[]).length?`<br>الاحتياط: ${esc((m.bench||[]).map(pname).join("، "))}`:""}${(m.scorers||[]).length?`<br>الأهداف: ${esc((m.scorers||[]).map(x=>pname(x)+(x.min?" "+x.min+"'":"")+(x.type==="pen"?" (ص)":x.type==="og"?" (ع.م)":"")+(x.ast&&x.ast.p?" ← "+pname(x.ast):"")).join("، "))}`:""}</div><button class="btn ghost" data-ntedit="${esc(m.id)}" style="margin-top:8px">تعديل</button></div>`).join("");
   const pl=S.P.filter(p=>p.ntCaps>0||p.ntMin>0||p.ntGoals>0).sort((a,b)=>b.ntCaps-a.ntCaps||b.ntMin-a.ntMin||b.ntGoals-a.ntGoals).slice(0,250);
   const co=ntCoachRows(),CP=ntCoachPl();
   h+=`<h2 class="sec" style="margin-top:18px">ترتيب اللاعبات حسب عدد المباريات</h2>`;
@@ -442,12 +442,12 @@ function vPlayer(){
   const lg=ss.reduce((a,[,x])=>a+num(x.goals),0),gk=p.pos==="حارسة مرمى";
   const tile=(v,l)=>`<div class="panel" style="margin:0;text-align:center;padding:8px"><h2 style="margin:0">${v}</h2><span class="muted" style="font-size:13px">${l}</span></div>`;
   let h=`<button class="btn ghost" data-back="1">‹ رجوع</button><div class="panel"><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">${avatar(p,96)}<div style="min-width:0"><h2 style="margin:0">${esc(p.nameAr||p.name)}</h2><div class="muted" dir="auto">${esc(p.nameLat||(p.nameAr&&p.nameAr!==p.name?p.name:""))}</div><div style="margin-top:4px">${p.nationality?flag(p.nationality)+" "+(flag(p.nationality).includes("<span")?esc(p.nationality):""):"<span class=muted>الجنسية غير مسجلة</span>"}</div></div></div>
-  <table class="mini" style="margin-top:10px"><tr><td class="l muted">تاريخ الميلاد</td><td class="l">${p.birth?esc(p.birth)+(ageOf(p.birth)?" ("+ageOf(p.birth)+" سنة)":""):"غير مسجل"}</td></tr><tr><td class="l muted">الفريق</td><td class="l">${esc(p.club||lastClub(p)||"بلا فريق")}</td></tr><tr><td class="l muted">مركز اللعب</td><td class="l">${esc(p.pos||"غير محدد")}</td></tr></table>
+  <table class="mini" style="margin-top:10px"><tr><td class="l muted">تاريخ الميلاد</td><td class="l">${p.birth?esc(p.birth)+(ageOf(p.birth)?" ("+ageOf(p.birth)+" سنة)":""):"غير مسجل"}</td></tr><tr><td class="l muted">الفريق</td><td class="l">${clogo(p.club||lastClub(p),20)}${esc(p.club||lastClub(p)||"بلا فريق")}</td></tr><tr><td class="l muted">مركز اللعب</td><td class="l">${esc(p.pos||"غير محدد")}</td></tr></table>
   <div class="cols" style="margin-top:10px">${tile(lg,"أهداف في البطولة")}${tile(p.ntCaps,"مباريات دولية")}${tile(p.ntGoals,"أهداف دولية")}${tile(p.ntAst,"تمريرات دولية")}${gk?tile(p.ntCs,"شباك نظيفة دولية"):""}</div>
   <label class="lab" style="margin-top:10px">الصورة<input type="file" accept="image/*" data-photo="${esc(p.id)}"></label></div>`;
   h+=`<div class="panel"><h2>المعلومات</h2><form class="grid" data-form="pledit" data-id="${esc(p.id)}"><label>الاسم الكامل بالعربية<input name="nameAr" value="${esc(p.nameAr||"")}"></label><label>الاسم بالحروف اللاتينية<input name="nameLat" dir="auto" value="${esc(p.nameLat||"")}"></label><label>الفريق الحالي<input name="club" list="dl-clubs" value="${esc(p.club||"")}"></label><label>المركز<select name="pos"><option value="">-</option>${POS.map(x=>`<option${x===p.pos?" selected":""}>${x}</option>`).join("")}</select></label><label>تاريخ الميلاد<input name="birth" type="date" value="${esc(p.birth||"")}"></label><label>الجنسية<input name="nat" list="dl-nat" value="${esc(p.nationality||"")}"></label><label>مباريات دولية قبل التتبع<input name="ntc" type="number" min="0" value="${num(p.ntCapsBase)}"></label><label>أهداف دولية قبل التتبع<input name="ntg" type="number" min="0" value="${num(p.ntGoalsBase)}"></label><label>تمريرات دولية قبل التتبع<input name="nta" type="number" min="0" value="${num(p.ntAstBase)}"></label><label>دقائق دولية قبل التتبع<input name="ntm" type="number" min="0" value="${num(p.ntMinBase)}"></label><label>شباك نظيفة دولية قبل التتبع (للحارسات)<input name="ntcs" type="number" min="0" value="${num(p.ntCsBase)}"></label><label>&nbsp;<button class="btn">حفظ</button></label></form><p class="muted" style="margin:6px 0 0">أهداف البطولة تُصحَّح من نموذج «الموسم» في تبويب الهدافات.</p></div>`;
   h+=`<div class="panel"><h2>الانتقالات</h2>${hist.length?`<table class="mini">${hist.map((x,i)=>`<tr><td class="l">${esc(sl(x.season||""))}</td><td class="l">${esc(x.from||"-")} ← ${esc(x.to||"-")}</td><td><button class="btn ghost" data-delhist="${i}">حذف</button></td></tr>`).join("")}</table>`:`<p class="muted" style="margin:0">لا انتقالات مسجلة.</p>`}<form class="grid" data-form="transfer" data-id="${esc(p.id)}" style="margin-top:8px"><label>الموسم<select name="season">${SEASONS.map(s=>`<option value="${s}"${s===NEW?" selected":""}>${sl(s)}</option>`).join("")}</select></label><label>الفريق الجديد<input name="to" list="dl-clubs" required></label><label>&nbsp;<button class="btn">تسجيل انتقال</button></label></form><p class="muted" style="margin:6px 0 0">يحدّث الفريق الحالي للاعبة ويضيف سطراً إلى السجل.</p></div>`;
-  h+=`<div class="panel"><h2>الإحصائيات</h2>`+(ss.length?`<table class="mini">${ss.map(([k,x])=>`<tr><td class="l">${sl(k)}</td><td class="l">${esc(x.club||"")}</td><td><b>${num(x.goals)}</b> هدف</td></tr>`).join("")}</table>`:`<span class="muted">لا إحصائيات.</span>`)+`</div>`;
+  h+=`<div class="panel"><h2>الإحصائيات</h2>`+(ss.length?`<table class="mini">${ss.map(([k,x])=>`<tr><td class="l">${sl(k)}</td><td class="l">${clogo(x.club,18)}${esc(x.club||"")}</td><td><b>${num(x.goals)}</b> هدف</td></tr>`).join("")}</table>`:`<span class="muted">لا إحصائيات.</span>`)+`</div>`;
   return h;
 }
 async function relinkClub(old,nn){
@@ -529,7 +529,7 @@ function editor(){
 /* ---------- الجولات ---------- */
 const mid=(r,n)=>`${NEW}_r${String(r).padStart(2,"0")}_m${n}`;
 function emptyDraft(r,n){return {id:mid(r,n),season:NEW,round:r,n,home:"",away:"",hg:"",ag:"",hc:"",ac:"",scorers:[]}}
-function vJornees(){
+function vJornees0(){
   const r=S.round;
   let h=`<div class="round"><button class="btn ghost" data-r="-1" aria-label="الجولة السابقة">›</button><label class="lab" style="flex-direction:row;align-items:center;gap:8px">الجولة<select id="f-round">${Array.from({length:ROUNDS},(_,i)=>`<option value="${i+1}"${i+1===r?" selected":""}>${i+1}</option>`).join("")}</select> من ${ROUNDS}</label><button class="btn ghost" data-r="1" aria-label="الجولة التالية">‹</button></div>`;
   const done=S.matches.filter(m=>m.season===NEW&&m.hg!=null&&m.ag!=null).length;
@@ -541,15 +541,15 @@ function vJornees(){
     if(!m){if(shownAdd)continue;shownAdd=true;h+=`<div class="match"><button class="btn" data-edit="${id}">+ إضافة مباراة ${n} من ${PER}</button></div>`;continue}
     const played=m.hg!=null&&m.ag!=null;
     const side=s=>[...(m.scorers||[]).filter(x=>x.side===s&&x.t!=="og").map(x=>`${x.p}${x.t==="pen"?" (ج)":""}${x.ast&&x.ast.p?" ← "+x.ast.p:""}`),...(m.scorers||[]).filter(x=>x.side!==s&&x.t==="og").map(x=>`${x.p} (ع)`)].join("، ");
-    h+=`<div class="match"><div class="score"><div class="t">${esc(m.home)}</div><div class="r">${played?`${num(m.hg)} - ${num(m.ag)}`:"لم تُلعب"}</div><div class="t">${esc(m.away)}</div></div>`;
-    h+=`<div class="sc"><div>${m.hc?`المدرب: ${esc(m.hc)}<br>`:""}${esc(side("h"))}</div><div>${m.ac?`المدرب: ${esc(m.ac)}<br>`:""}${esc(side("a"))}</div></div>`;
+    h+=`<div class="match"><div class="score"><div class="t">${clogo(m.home)}${esc(m.home)}</div><div class="r">${played?`${num(m.hg)} - ${num(m.ag)}`:"لم تُلعب"}</div><div class="t">${clogo(m.away)}${esc(m.away)}</div></div>`;
+    if(S.user)h+=`<div class="sc"><div>${m.hc?`المدرب: ${esc(m.hc)}<br>`:""}${esc(side("h"))}</div><div>${m.ac?`المدرب: ${esc(m.ac)}<br>`:""}${esc(side("a"))}</div></div>`;
     h+=`<button class="btn ghost" data-edit="${id}" style="margin-top:8px">تعديل</button></div>`;
   }
   h+=`<p class="muted">(ج) ركلة جزاء، (ع) هدف في مرماها.</p>`;
   // ترتيب الأندية والهدافات 2026-27
   const st=S.ST.filter(x=>x.season===NEW).sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||a.club.localeCompare(b.club,"ar"));
   h+=`<h2 class="sec" style="margin-top:18px">ترتيب الأندية 2026-27</h2>`;
-  h+=st.length?`<div class="tbl"><table><thead><tr><th>#</th><th class="l">النادي</th><th>م</th><th>ف</th><th>ت</th><th>خ</th><th>له</th><th>عليه</th><th>فارق</th><th>نقاط</th></tr></thead><tbody>${st.map((x,i)=>`<tr><td>${i+1}</td><td class="l">${esc(x.club)}</td><td>${x.p}</td><td>${x.w}</td><td>${x.d}</td><td>${x.l}</td><td>${x.gf}</td><td>${x.ga}</td><td>${x.gf-x.ga}</td><td class="big">${x.pts}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">يظهر الترتيب بعد إدخال أول مباراة.</div>`;
+  h+=st.length?`<div class="tbl"><table><thead><tr><th>#</th><th class="l">النادي</th><th>م</th><th>ف</th><th>ت</th><th>خ</th><th>له</th><th>عليه</th><th>فارق</th><th>نقاط</th></tr></thead><tbody>${st.map((x,i)=>`<tr><td>${i+1}</td><td class="l">${clogo(x.club,18)}${esc(x.club)}</td><td>${x.p}</td><td>${x.w}</td><td>${x.d}</td><td>${x.l}</td><td>${x.gf}</td><td>${x.ga}</td><td>${x.gf-x.ga}</td><td class="big">${x.pts}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">يظهر الترتيب بعد إدخال أول مباراة.</div>`;
   const sc=ranked(S.P.filter(p=>num((p.seasons||{})[NEW]?.goals)>0),p=>num(p.seasons[NEW].goals)).slice(0,20);
   h+=`<h2 class="sec" style="margin-top:18px">هدافات 2026-27</h2>`;
   h+=sc.length?`<div class="tbl"><table><thead><tr><th>#</th><th class="l">اللاعبة</th><th class="l">النادي</th><th>أهداف</th><th>ج</th><th>ثنائية</th><th>هاتريك</th></tr></thead><tbody>${sc.map(p=>{const x=p.seasons[NEW];return `<tr><td>${p._rk}</td><td class="l">${esc(p.name)}</td><td class="l muted">${esc(x.club||"")}</td><td class="big">${num(x.goals)}</td><td>${num(x.penalties)}</td><td>${num(x.doubles)}</td><td>${num(x.hattricks)}</td></tr>`}).join("")}</tbody></table></div>`:`<div class="empty">تظهر الهدافات بعد إدخال أول هدف.</div>`;
@@ -595,7 +595,7 @@ function render0(){
   derive();
   $("#tabs").innerHTML=visTabs().map(([k,l])=>`<button data-tab="${k}" aria-current="${S.tab===k}">${l}</button>`).join("");
   const keep=document.activeElement&&document.activeElement.id==="f-q"?document.activeElement.selectionStart:null;
-  const v={buteuses:vButeuses,jornees:vJornees,equipes:vEquipes,nt:vNT,ntan:()=>S.user?vNTAN():lockView(),news:vNews,my:vMy,adm:vAdm,comp:vComp,pro:vPro,clubs:vClubs,coachs:vCoachs,etrangeres:vEtrangeres,records:vRecords,saisir:vSaisir}[S.tab]();
+  const v={buteuses:()=>S.user?vButeuses():lockView(),jornees:vJornees,equipes:vEquipes,nt:vNT,ntan:()=>S.user?vNTAN():lockView(),news:vNews,my:vMy,adm:vAdm,comp:vComp,pro:vPro,clubs:vClubs,coachs:vCoachs,etrangeres:()=>S.user?vEtrangeres():lockView(),records:()=>S.user?vRecords():lockView(),saisir:vSaisir}[S.tab]();
   $("#view").innerHTML=S.loaded<9?`<div class="empty">جاري التحميل…</div>`:v;
   if(keep!==null){const q=$("#f-q");q.focus();q.setSelectionRange(keep,keep)}
   $("#dl-players").innerHTML=S.P.map(p=>`<option value="${esc(p.name)}">`).join("");
@@ -958,7 +958,7 @@ document.addEventListener("submit",async e=>{
 document.addEventListener("click",async e=>{
   const t=e.target.closest&&e.target.closest("[data-a]");if(!t)return;const D=t.dataset;
   if(D.a==="login"){S.admOpen=true;S.admMode="in";admUI();const x=$("#adm-e");x&&x.focus()}
-  else if(D.a==="lockback"){S.cp=null;S.pl=null;S.club=null;if(S.tab==="ntan")S.tab="buteuses";render()}
+  else if(D.a==="lockback"){S.cp=null;S.pl=null;S.club=null;if(LOCKED.includes(S.tab))S.tab="jornees";render()}
   else if(D.a==="nwdel"){
     if(!t.dataset.sure){t.dataset.sure="1";t.textContent="تأكيد الحذف";return}
     const r=await sb.from("news").delete().eq("id",D.id);if(r.error){toast("تعذّر الحذف: "+emsg(r.error));return}loadNews()}
@@ -973,7 +973,7 @@ document.addEventListener("click",async e=>{
 });
 sb.auth.onAuthStateChange((_ev,session)=>{
   S.user=session?session.user:null;S.admin=!!(S.user&&String(S.user.email||"").toLowerCase()===ADMIN_EMAIL);
-  if(!S.user){S.admMode="in";S.role=null;S.reqd=false;S.pend=[];if(["my","adm","saisir"].includes(S.tab))S.tab="buteuses"}
+  if(!S.user){S.admMode="in";S.role=null;S.reqd=false;S.pend=[];if(["my","adm","saisir"].includes(S.tab))S.tab="jornees"}
   admUI();render();
   if(S.user)setTimeout(async()=>{await loadRole();admUI();render();if(S.admin)loadAdm()},0);
 });
@@ -987,6 +987,34 @@ function lockdown(){
   v.querySelectorAll("[data-ntpl]").forEach(x=>{x.removeAttribute("data-ntpl");x.style.cursor="default"});
 }
 const _r0=render0;render0=function(){_r0();lockdown()};
+
+/* ---------- قفل الزوار، الأعلام، الشعارات ---------- */
+const LOCKED=["buteuses","ntan","etrangeres","records"];
+const _vt=visTabs;visTabs=function(){return _vt().map(([k,l])=>[k,(!S.user&&LOCKED.includes(k)?"🔒 ":"")+l])};
+const fl=n=>{const f=flag(n||"");return f.includes("<span")?f+" ":""};
+const clogo=(n,sz=20)=>{const c=S.clubs.find(x=>x.name===n);return c&&c.logo&&String(c.logo).startsWith("data:image/")?`<img src="${esc(c.logo)}" alt="" width="${sz}" height="${sz}" style="width:${sz}px;height:${sz}px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-inline-end:6px">`:""};
+const lockNote=(t)=>`<div class="panel" style="text-align:center"><b>🔒 ${t}</b><p class="muted" style="margin:6px 0">أنشئ حسابك المجاني لمشاهدة التفاصيل.</p><button class="btn" data-a="login">دخول / تسجيل</button></div>`;
+function vJornees(){
+  let h=vJornees0();
+  if(S.user)return h;
+  const i=h.indexOf('<h2 class="sec" style="margin-top:18px">هدافات 2026-27</h2>');
+  if(i>=0)h=h.slice(0,i)+lockNote("هدافات الموسم والتفاصيل للمسجلين");
+  return h;
+}
+function vNT(){
+  if(S.user)return vNT0();
+  const ms=[...S.nt].sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+  const yr=m=>(m.date||"").slice(0,4);
+  const ys=[];for(let y=new Date().getFullYear();y>=2020;y--)ys.push(String(y));
+  const cur=S.nty||(ys.find(y=>ms.some(m=>yr(m)===y))||ys[0]);
+  const msY=cur==="all"?ms:ms.filter(m=>yr(m)===cur);
+  let w=0,d=0,l=0,g=0,c=0;msY.forEach(m=>{const a=num(m.gf),b=num(m.ga);g+=a;c+=b;a>b?w++:a<b?l++:d++});
+  let h=`<div class="panel"><h2>${fl("المغرب")}المنتخب المغربي النسوي</h2><p class="muted" style="margin:0">${ms.length} مباراة مسجلة</p></div>`;
+  h+=`<div class="chips" style="margin:10px 0">${["all",...ys].map(y=>`<button type="button" class="chip${cur===y?" on":""}" data-nty="${y}"${cur===y?' style="background:var(--accent);color:var(--accent-ink)"':""}>${y==="all"?"الكل":y} <small>(${y==="all"?ms.length:ms.filter(m=>yr(m)===y).length})</small></button>`).join("")}</div><p class="muted" style="margin:0 0 8px">${cur==="all"?"كل السنوات":"سنة "+cur}: ${msY.length} مباراة · ${w} فوز · ${d} تعادل · ${l} خسارة · الأهداف ${g}-${c}</p>`;
+  h+=(msY.length?"":`<div class="empty">لا مباريات في هذه السنة.</div>`)+msY.map(m=>`<div class="match"><div class="score"><div class="t">${fl("المغرب")}المغرب</div><div class="r">${num(m.gf)} - ${num(m.ga)}</div><div class="t">${fl(m.opp)}${esc(m.opp)}</div></div><div class="sc"><div>${esc(m.date||"")} · ${esc(m.comp||"")} · ${VEN[m.venue]||""}</div></div></div>`).join("");
+  return h+lockNote("التشكيلات والهدافات والمدربون وترتيب اللاعبات للمسجلين");
+}
+Object.assign(ISO,{"مالطا":"MT","مولدوفا":"MD","بولندا":"PL","إيرلندا":"IE","سلوفاكيا":"SK","البوسنة والهرسك":"BA","التشيك":"CZ","سويسرا":"CH","جامايكا":"JM","كوريا الجنوبية":"KR"});
 
 /* ---------- منافسات إضافية (إدخال يدوي) ---------- */
 Object.assign(S,{comps:[],cmatches:[],cm:null,cseason:NEW,cgroup:"",csub:"res",cround:null,cedit:null});
@@ -1058,7 +1086,7 @@ function vComp(){
     if(!cur.length)h+=`<div class="empty">لا توجد مباريات لهذه الجولة.</div>`;
     cur.forEach(m=>{
       const sc=(a,b)=>{const t=[...(a||[]).map(x=>x.n>1?x.p+" ×"+x.n:x.p)];return t.length?t.join("، "):""};
-      h+=`<div class="panel" style="padding:10px;margin:6px 0"><div style="display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;text-align:center"><b>${esc(m.home)}</b><span class="big" dir="ltr">${playedM(m)?num(m.hg)+" - "+num(m.ag):"—"}</span><b>${esc(m.away)}</b></div>${m.date?`<div class="muted" style="text-align:center;font-size:13px">${esc(m.date)}</div>`:""}${(m.sh&&m.sh.length)||(m.sa&&m.sa.length)?`<div class="muted" style="font-size:13px;margin-top:4px">${esc(sc(m.sh))}${(m.sh&&m.sh.length)&&(m.sa&&m.sa.length)?" | ":""}${esc(sc(m.sa))}</div>`:""}${S.admin?`<div style="text-align:center;margin-top:6px"><button class="btn ghost" data-ca="cedit" data-id="${esc(m.id)}">تعديل</button></div>`:""}</div>`;
+      h+=`<div class="panel" style="padding:10px;margin:6px 0"><div style="display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;text-align:center"><b>${clogo(m.home)}${esc(m.home)}</b><span class="big" dir="ltr">${playedM(m)?num(m.hg)+" - "+num(m.ag):"—"}</span><b>${clogo(m.away)}${esc(m.away)}</b></div>${m.date?`<div class="muted" style="text-align:center;font-size:13px">${esc(m.date)}</div>`:""}${(m.sh&&m.sh.length)||(m.sa&&m.sa.length)?`<div class="muted" style="font-size:13px;margin-top:4px">${esc(sc(m.sh))}${(m.sh&&m.sh.length)&&(m.sa&&m.sa.length)?" | ":""}${esc(sc(m.sa))}</div>`:""}${S.admin?`<div style="text-align:center;margin-top:6px"><button class="btn ghost" data-ca="cedit" data-id="${esc(m.id)}">تعديل</button></div>`:""}</div>`;
     });
   }
   if(S.admin){
