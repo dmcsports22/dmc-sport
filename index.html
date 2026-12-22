@@ -89,7 +89,7 @@ table.fit{table-layout:fixed}table.fit th,table.fit td{padding:8px 6px}table.fit
 <script>
 document.documentElement.dir="rtl";document.documentElement.lang="ar";
 const NEW="2026-2027",ROUNDS=22,PER=6;
-const TABS=[["buteuses","الهدافات"],["jornees","موسم 2026-27"],["equipes","الفرق"],["nt","المنتخب"],["ntan","تحليل المنتخب"],["clubs","الترتيب"],["pro","البطولة برو (رجال)"],["coachs","المدربون"],["etrangeres","الأجنبيات"],["records","أرقام قياسية"],["saisir","إدخال"]];
+const TABS=[["news","الأخبار"],["buteuses","الهدافات"],["jornees","موسم 2026-27"],["equipes","الفرق"],["nt","المنتخب"],["ntan","تحليل المنتخب"],["clubs","الترتيب"],["pro","البطولة برو (رجال)"],["coachs","المدربون"],["etrangeres","الأجنبيات"],["records","أرقام قياسية"],["saisir","إدخال"],["my","مساهمة"],["adm","إدارة"]];
 const SEASONS=["2020-2021","2021-2022","2022-2023","2023-2024","2024-2025","2025-2026",NEW];
 const S={tab:"buteuses",season:"all",q:"",open:null,cstand:"2025-2026",round:1,edit:null,draft:null,players:[],coaches:[],standings:[],titles:[],matches:[],clubs:[],nt:[],ntb:[],nty:null,coachinfo:[],cp:null,ntd:null,nte:null,ret:null,club:null,pl:null,mode:"n",db:null,admin:false,canWrite:true,loaded:0,P:[],ST:[],CO:[]};
 const $=s=>document.querySelector(s);
@@ -181,7 +181,7 @@ function vClubs(){
 }
 
 function vCoachs(){
-  if(S.cp)return coachProfile();
+  if(S.cp)return S.user?coachProfile():lockView();
   const by={};S.CO.forEach(c=>{const a=by[c.name]??={name:c.name,p:0,w:0,d:0,l:0,clubs:new Set()};a.p+=num(c.p);a.w+=num(c.w);a.d+=num(c.d);a.l+=num(c.l);if(c.club)a.clubs.add(c.club)});
   const all=Object.values(by).sort((a,b)=>b.p-a.p||b.w-a.w||a.name.localeCompare(b.name,"ar"));
   all.forEach(a=>{a.nat=(cinfo(a.name).nat||"").trim();a.kind=!a.nat?"unk":isLocal(a.nat)?"local":"foreign"});
@@ -397,7 +397,7 @@ const POS=["حارسة مرمى","مدافعة","لاعبة وسط","مهاجم�
 const ageOf=b=>{if(!b)return "";const t=new Date(b);if(isNaN(t))return "";return Math.floor((Date.now()-t)/31557600000)};
 const avatar=(p,sz=44)=>(p.photo&&String(p.photo).startsWith("data:image/"))?`<img src="${esc(p.photo)}" alt="" width="${sz}" height="${sz}" style="border-radius:50%;object-fit:cover;vertical-align:middle">`:`<span style="display:inline-grid;place-items:center;width:${sz}px;height:${sz}px;border-radius:50%;background:var(--soft);color:var(--accent);font:700 ${Math.round(sz/2.4)}px var(--display)">${esc((p.name||"?").trim().charAt(0))}</span>`;
 function vEquipes(){
-  if(S.pl)return vPlayer();
+  if(S.pl)return S.user?vPlayer():lockView();
   if(S.club)return vClub();
   let h=`<div class="panel"><h2>إضافة فريق</h2><form class="grid" data-form="club"><label>اسم الفريق<input name="name" required></label><label>المدرب (اختياري)<input name="coach" list="dl-coaches"></label><label>&nbsp;<button class="btn">إضافة</button></label></form></div>`;
   const last=[...new Set(S.standings.map(x=>x.season))].sort().pop();
@@ -590,9 +590,9 @@ function render(){
   try{render0()}catch(err){toast("خطأ في العرض: "+(err&&err.message||err));$("#view").insertAdjacentHTML("afterbegin",`<div class="panel" style="border:2px solid #c33"><b>خطأ:</b> ${esc(String(err&&err.message||err))}<br><button class="btn" data-errreset="1">رجوع للقائمة</button></div>`)}}
 function render0(){
   derive();
-  $("#tabs").innerHTML=TABS.filter(t=>S.admin||t[0]!=="saisir").map(([k,l])=>`<button data-tab="${k}" aria-current="${S.tab===k}">${l}</button>`).join("");
+  $("#tabs").innerHTML=visTabs().map(([k,l])=>`<button data-tab="${k}" aria-current="${S.tab===k}">${l}</button>`).join("");
   const keep=document.activeElement&&document.activeElement.id==="f-q"?document.activeElement.selectionStart:null;
-  const v={buteuses:vButeuses,jornees:vJornees,equipes:vEquipes,nt:vNT,ntan:vNTAN,pro:vPro,clubs:vClubs,coachs:vCoachs,etrangeres:vEtrangeres,records:vRecords,saisir:vSaisir}[S.tab]();
+  const v={buteuses:vButeuses,jornees:vJornees,equipes:vEquipes,nt:vNT,ntan:()=>S.user?vNTAN():lockView(),news:vNews,my:vMy,adm:vAdm,pro:vPro,clubs:vClubs,coachs:vCoachs,etrangeres:vEtrangeres,records:vRecords,saisir:vSaisir}[S.tab]();
   $("#view").innerHTML=S.loaded<9?`<div class="empty">جاري التحميل…</div>`:v;
   if(keep!==null){const q=$("#f-q");q.focus();q.setSelectionRange(keep,keep)}
   $("#dl-players").innerHTML=S.P.map(p=>`<option value="${esc(p.name)}">`).join("");
@@ -804,17 +804,114 @@ function collRef(c){return{
   doc(id){return docRef(c+"/"+id)}}}
 const db={collection:collRef,doc:docRef};
 
-/* ---------- admin ---------- */
+
+/* ---------- الحسابات والأدوار والأخبار والمساهمات ---------- */
+const ADMIN_EMAIL="essadiknour@gmail.com";
+Object.assign(S,{user:null,role:null,reqd:false,news:[],newsLoaded:false,mine:[],pend:[],reqs:[],contribs:[],hist:[],admMode:"in",admOpen:false,admT:0,mineT:0});
+const okUrl=u=>/^https?:\/\/[^\s]+$/i.test(String(u||"").trim());
+const fdate=d=>{try{return new Date(d).toLocaleDateString("ar-MA",{day:"numeric",month:"short",year:"numeric"})}catch(_){return ""}};
+const isContrib=()=>S.admin||S.role==="contributor";
+const ST_AR={pending:"قيد المراجعة",approved:"مقبول",rejected:"مرفوض"};
+const emsg=e=>String((e&&(e.message||e.code))||e||"").slice(0,140);
+function visTabs(){return TABS.filter(t=>t[0]==="saisir"||t[0]==="adm"?S.admin:t[0]==="my"?!!S.user:true).map(([k,l])=>[k,l+(k==="adm"&&S.pend.length?" ("+S.pend.length+")":"")])}
+function lockView(){return `<div class="panel" style="text-align:center"><h2>🔒 للأعضاء المسجلين</h2><p class="muted">أنشئ حسابك (مجاني) أو سجّل الدخول لمشاهدة هذا القسم.</p><p><button class="btn" data-a="login">دخول / تسجيل</button> <button class="btn ghost" data-a="lockback">رجوع</button></p></div>`}
+const TA="width:100%;font:16px var(--body);padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)";
+
+/* الأخبار */
+async function loadNews(){try{const r=await sb.from("news").select("*").order("created_at",{ascending:false}).limit(40);if(r.error)throw r.error;S.news=r.data||[];S.newsLoaded=true}catch(e){S.newsLoaded=true;toast("تعذّر تحميل الأخبار: "+emsg(e))}render()}
+function vNews(){
+  let h="";
+  if(S.admin)h+=`<form class="panel grid" data-xform="news"><h2 style="grid-column:1/-1">نشر خبر</h2><label>العنوان<input name="title" required maxlength="140"></label><label>المنصة<select name="platform"><option>DMC SPORT</option><option>Facebook</option><option>Instagram</option><option>X</option><option>الموقع</option></select></label><label style="grid-column:1/-1">النص<textarea name="body" rows="4" maxlength="2000" style="${TA}"></textarea></label><label>رابط المنشور (اختياري)<input name="url" type="url" placeholder="https://"></label><label>صورة (اختياري)<input name="img" type="file" accept="image/*"></label><div><button class="btn" type="submit">نشر</button></div></form>`;
+  if(!S.newsLoaded)return h+`<div class="empty">جاري التحميل…</div>`;
+  if(!S.news.length)return h+`<div class="empty">لا توجد أخبار بعد.</div>`;
+  return h+S.news.map(n=>`<article class="panel"><div class="muted" style="font-size:13px">${esc(n.platform||"")} · ${fdate(n.created_at)}</div><h2 style="margin:4px 0">${esc(n.title)}</h2>${n.image&&String(n.image).startsWith("data:image/")?`<img src="${esc(n.image)}" alt="" style="max-width:100%;border-radius:10px;margin:6px 0">`:""}<p style="white-space:pre-wrap;margin:6px 0">${esc(n.body||"")}</p>${okUrl(n.url)?`<a class="btn ghost" href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">فتح المنشور الأصلي</a>`:""}${S.admin?` <button class="btn ghost" data-a="nwdel" data-id="${esc(n.id)}">حذف</button>`:""}</article>`).join("");
+}
+const shrink=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,900/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.72))};im.onerror=rej;im.src=r.result};r.onerror=rej;r.readAsDataURL(f)});
+
+/* المساهمة */
+async function loadRole(){
+  if(!S.user){S.role=null;S.reqd=false;return}
+  try{const r=await sb.from("roles").select("role,requested").eq("user_id",S.user.id).maybeSingle();if(r.error)throw r.error;S.role=r.data?r.data.role:"member";S.reqd=!!(r.data&&r.data.requested)}catch(e){S.role="member"}
+}
+async function loadMine(){
+  S.mineT=Date.now();
+  try{const r=await sb.from("proposals").select("*").eq("user_id",S.user.id).order("created_at",{ascending:false}).limit(30);if(r.error)throw r.error;S.mine=r.data||[]}catch(e){toast("تعذّر تحميل اقتراحاتك: "+emsg(e))}
+  render();
+}
+const srcField=`<label style="grid-column:1/-1">المصدر (رابط أو وصف) *<input name="source" required minlength="3" maxlength="500" placeholder="رابط الصفحة، أو اسم الجريدة/التقرير الرسمي"></label>`;
+function vMy(){
+  if(!S.user)return lockView();
+  if(!isContrib()){
+    if(S.reqd)return `<div class="panel"><h2>⏳ طلبك قيد المراجعة</h2><p class="muted">غادي تتفعل المساهمة بعد ما يوافق المدير. رجع من بعد.</p></div>`;
+    return `<form class="panel" data-xform="join"><h2>طلب الانضمام كمساهم</h2><p class="muted">المساهم يقترح معلومات (نتائج، أهداف، بيانات لاعبات) مع <b>ذكر المصدر</b>، وكل اقتراح كيتراجع من المدير قبل النشر.</p><label>عرّف بنفسك (اختياري)<input name="note" maxlength="300"></label><p><button class="btn" type="submit">إرسال الطلب</button></p></form>`;
+  }
+  if(Date.now()-S.mineT>20000)loadMine();
+  const ms=S.matches.filter(m=>m.season===NEW).sort((a,b)=>num(a.round)-num(b.round)||num(a.n)-num(b.n));
+  let h=`<p class="muted">كل اقتراح يتطلب <b>مصدرا</b> وموافقة المدير قبل ما يظهر.</p>`;
+  h+=`<form class="panel grid" data-xform="p-goals"><h2 style="grid-column:1/-1">اقتراح: أهداف لاعبة في موسم</h2><label>اللاعبة<input name="name" list="dl-players" required></label><label>الموسم<select name="season">${SEASONS.filter(k=>k!==NEW).map(k=>`<option value="${k}">${sl(k)}</option>`).join("")}</select></label><label>النادي<input name="club" list="dl-clubs"></label><label>عدد الأهداف<input name="goals" type="number" min="0" required></label>${srcField}<div><button class="btn" type="submit">إرسال للمراجعة</button></div></form>`;
+  h+=`<form class="panel grid" data-xform="p-info"><h2 style="grid-column:1/-1">اقتراح: معلومات لاعبة</h2><label>اللاعبة (موجودة)<input name="name" list="dl-players" required></label><label>تاريخ الميلاد<input name="birth" type="date"></label><label>المركز<select name="pos"><option value="">-</option>${POS.map(x=>`<option>${x}</option>`).join("")}</select></label><label>الجنسية<input name="nat" list="dl-nat"></label><label>النادي الحالي<input name="club" list="dl-clubs"></label>${srcField}<div><button class="btn" type="submit">إرسال للمراجعة</button></div></form>`;
+  if(ms.length)h+=`<form class="panel grid" data-xform="p-match"><h2 style="grid-column:1/-1">اقتراح: نتيجة مباراة (موسم 2026-27)</h2><label style="grid-column:1/-1">المباراة<select name="mid">${ms.map(m=>`<option value="${esc(m.id)}">ج${num(m.round)}: ${esc(m.home)} × ${esc(m.away)}</option>`).join("")}</select></label><label>أهداف صاحب الأرض<input name="hg" type="number" min="0" required></label><label>أهداف الضيف<input name="ag" type="number" min="0" required></label>${srcField}<div><button class="btn" type="submit">إرسال للمراجعة</button></div></form>`;
+  h+=`<div class="panel"><h2>اقتراحاتي</h2>`+(S.mine.length?`<table class="mini">${S.mine.map(p=>`<tr><td class="l">${esc(p.summary)}${p.reason?`<br><span class="muted">${esc(p.reason)}</span>`:""}</td><td>${ST_AR[p.status]||p.status}</td></tr>`).join("")}</table>`:`<p class="muted">لا توجد اقتراحات بعد.</p>`)+`</div>`;
+  return h;
+}
+async function submitProp(kind,f){
+  const d=Object.fromEntries(new FormData(f));const src=(d.source||"").trim();
+  if(src.length<3){toast("المصدر إجباري");return}
+  let payload,summary;
+  if(kind==="p-goals"){const name=d.name.trim(),id=rid(name),ex=S.players.some(p=>p.id===id);const row={club:(d.club||"").trim(),goals:num(d.goals)};
+    payload=ex?{op:"update",collection:"players",id,data:{seasons:{[d.season]:row}}}:{op:"set",collection:"players",id,data:{name,nameAr:name,nationality:"",seasons:{[d.season]:row}}};
+    summary=`${name}: ${row.goals} هدف في ${sl(d.season)}${row.club?" مع "+row.club:""}${ex?"":" (لاعبة جديدة)"}`}
+  else if(kind==="p-info"){const name=d.name.trim(),p=S.players.find(x=>x.id===rid(name));if(!p){toast("اللاعبة غير موجودة، اختارها من اللائحة");return}
+    const data={};if(d.birth)data.birth=d.birth;if(d.pos)data.pos=d.pos;if((d.nat||"").trim())data.nationality=d.nat.trim();if((d.club||"").trim())data.club=d.club.trim();
+    if(!Object.keys(data).length){toast("دخل معلومة وحدة على الأقل");return}
+    payload={op:"update",collection:"players",id:p.id,data};summary=`${name}: `+Object.entries(data).map(([k,v])=>({birth:"الميلاد",pos:"المركز",nationality:"الجنسية",club:"النادي"}[k])+" "+v).join("، ")}
+  else if(kind==="p-match"){const m=S.matches.find(x=>x.id===d.mid);if(!m){toast("المباراة غير موجودة");return}
+    payload={op:"update",collection:"matches",id:m.id,data:{hg:num(d.hg),ag:num(d.ag)}};summary=`ج${num(m.round)}: ${m.home} ${num(d.hg)}-${num(d.ag)} ${m.away}`}
+  else return;
+  const r=await sb.from("proposals").insert({user_email:S.user.email,kind,summary,payload,source:src});
+  if(r.error){toast("تعذّر الإرسال: "+emsg(r.error));return}
+  toast("تم الإرسال للمراجعة ✓");f.reset();loadMine();
+}
+
+/* الإدارة */
+async function loadAdm(){
+  S.admT=Date.now();S.admLoading=true;
+  try{
+    const [a,b,c,d]=await Promise.all([
+      sb.from("proposals").select("*").eq("status","pending").order("created_at"),
+      sb.from("roles").select("*").eq("requested",true).eq("role","member"),
+      sb.from("roles").select("*").eq("role","contributor"),
+      sb.from("proposals").select("*").neq("status","pending").order("reviewed_at",{ascending:false}).limit(15)]);
+    for(const x of [a,b,c,d])if(x.error)throw x.error;
+    S.pend=a.data||[];S.reqs=b.data||[];S.contribs=c.data||[];S.hist=d.data||[];
+  }catch(e){toast("تعذّر تحميل الإدارة: "+emsg(e))}
+  S.admLoading=false;render();
+}
+function vAdm(){
+  if(!S.admin)return lockView();
+  if(Date.now()-S.admT>15000&&!S.admLoading)loadAdm();
+  let h=`<div class="panel"><h2>طلبات الانضمام (${S.reqs.length})</h2>`+(S.reqs.length?`<table class="mini">${S.reqs.map(r=>`<tr><td class="l">${esc(r.email)}${r.note?`<br><span class="muted">${esc(r.note)}</span>`:""}</td><td><button class="btn" data-a="rl" data-uid="${esc(r.user_id)}" data-role="contributor">قبول</button> <button class="btn ghost" data-a="rl" data-uid="${esc(r.user_id)}" data-role="member">رفض</button></td></tr>`).join("")}</table>`:`<p class="muted">لا توجد طلبات.</p>`)+`</div>`;
+  h+=`<div class="panel"><h2>اقتراحات تنتظر المراجعة (${S.pend.length})</h2>`+(S.pend.length?S.pend.map(p=>`<div style="border-top:1px solid var(--line);padding:8px 0"><b>${esc(p.summary)}</b><br><span class="muted">من ${esc(p.user_email||"")} · ${fdate(p.created_at)}</span><br>المصدر: ${okUrl(p.source)?`<a href="${esc(p.source)}" target="_blank" rel="noopener noreferrer">${esc(p.source)}</a>`:esc(p.source)}<div class="bar" style="margin:6px 0 0"><input data-reason="${esc(p.id)}" placeholder="سبب الرفض (اختياري)"><button class="btn" data-a="rv" data-id="${esc(p.id)}" data-ok="1">قبول</button><button class="btn red" data-a="rv" data-id="${esc(p.id)}" data-ok="0">رفض</button></div></div>`).join(""):`<p class="muted">لا توجد اقتراحات.</p>`)+`</div>`;
+  h+=`<div class="panel"><h2>المساهمون (${S.contribs.length})</h2>`+(S.contribs.length?`<table class="mini">${S.contribs.map(r=>`<tr><td class="l">${esc(r.email)}</td><td><button class="btn ghost" data-a="rl" data-uid="${esc(r.user_id)}" data-role="member">سحب</button></td></tr>`).join("")}</table>`:`<p class="muted">لا يوجد.</p>`)+`</div>`;
+  h+=`<div class="panel"><h2>السجل (آخر 15)</h2>`+(S.hist.length?`<table class="mini">${S.hist.map(p=>`<tr><td class="l">${esc(p.summary)}<br><span class="muted">${esc(p.user_email||"")} · ${fdate(p.reviewed_at)}${p.reason?" · "+esc(p.reason):""}</span></td><td>${ST_AR[p.status]||p.status}</td></tr>`).join("")}</table>`:`<p class="muted">فارغ.</p>`)+`</div>`;
+  return h;
+}
+
+/* الواجهة السفلية: الدخول والحساب */
 function admUI(){
   const el=$("#adm");if(!el)return;
-  if(S.admin){el.innerHTML=`<div class="admbox">✓ المدير <button class="btn ghost" id="adm-imp">استيراد البيانات</button> <button class="btn ghost" id="adm-out">خروج</button> <span id="adm-msg"></span></div>`}
-  else if(S.admOpen){el.innerHTML=`<form class="admbox" id="adm-form"><input type="email" id="adm-e" placeholder="الإيميل" autocomplete="username" required><input type="password" id="adm-p" placeholder="كلمة السر" autocomplete="current-password" required><button class="btn" type="submit">دخول</button> <button class="btn ghost" type="button" id="adm-x">إلغاء</button></form>`}
-  else{el.innerHTML=`<button class="btn ghost admbtn" id="adm-open" aria-label="دخول المدير">🔐</button>`}
+  if(S.user){
+    const lbl=S.admin?"المدير":S.role==="contributor"?"مساهم":"عضو";
+    el.innerHTML=`<div class="admbox">✓ ${esc(lbl)} <span class="muted" style="font-weight:500;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" dir="ltr">${esc(S.user.email||"")}</span>${S.admin?` <button class="btn ghost" id="adm-imp">استيراد البيانات</button>`:""} <button class="btn ghost" id="adm-out">خروج</button> <span id="adm-msg"></span></div>`;
+  }else if(S.admOpen){
+    el.innerHTML=`<form class="admbox" id="adm-form"><div style="width:100%"><button type="button" class="btn ${S.admMode==="in"?"":"ghost"}" data-m="in">دخول</button> <button type="button" class="btn ${S.admMode==="up"?"":"ghost"}" data-m="up">حساب جديد</button></div><input type="email" id="adm-e" placeholder="الإيميل" autocomplete="username" required><input type="password" id="adm-p" placeholder="كلمة السر (6 أحرف على الأقل)" minlength="6" autocomplete="${S.admMode==="in"?"current-password":"new-password"}" required><button class="btn" type="submit">${S.admMode==="in"?"دخول":"إنشاء الحساب"}</button> <button class="btn ghost" type="button" id="adm-x">إلغاء</button></form>`;
+  }else el.innerHTML=`<button class="btn ghost admbtn" id="adm-open" aria-label="دخول">🔐</button>`;
 }
 document.addEventListener("click",async e=>{
   const t=e.target.closest&&e.target.closest("#adm button");if(!t)return;
   if(t.id==="adm-open"){S.admOpen=true;admUI();const x=$("#adm-e");x&&x.focus()}
   else if(t.id==="adm-x"){S.admOpen=false;admUI()}
+  else if(t.dataset.m){S.admMode=t.dataset.m;const e1=$("#adm-e")?.value||"";admUI();if($("#adm-e"))$("#adm-e").value=e1}
   else if(t.id==="adm-out"){await sb.auth.signOut()}
   else if(t.id==="adm-imp"){
     if(!t.dataset.sure){t.dataset.sure="1";t.textContent="تأكيد: غيعوّض البيانات";return}
@@ -824,17 +921,57 @@ document.addEventListener("click",async e=>{
       const rows=[];for(const [c,docs] of Object.entries(seed))for(const [id,d] of Object.entries(docs))rows.push({collection:c,id,data:d,updated_at:nowIso()});
       for(let i=0;i<rows.length;i+=40){chk(await sb.from("docs").upsert(rows.slice(i,i+40)));msg.textContent=Math.min(i+40,rows.length)+"/"+rows.length}
       msg.textContent="تم ✓";toast("تم استيراد "+rows.length+" سجل");Object.keys(subs).forEach(pushColl)
-    }catch(err){msg.textContent="فشل";toast("فشل الاستيراد: "+(err.message||err.code||""))}
+    }catch(err){msg.textContent="فشل";toast("فشل الاستيراد: "+emsg(err))}
     t.disabled=false;t.textContent="استيراد البيانات";delete t.dataset.sure}
 });
 document.addEventListener("submit",async e=>{
-  if(!e.target||e.target.id!=="adm-form")return;e.preventDefault();
-  const {error}=await sb.auth.signInWithPassword({email:$("#adm-e").value.trim(),password:$("#adm-p").value});
-  if(error){toast("فشل الدخول: "+error.message);return}
-  S.admOpen=false;
+  if(e.target&&e.target.id==="adm-form"){
+    e.preventDefault();const em=$("#adm-e").value.trim(),pw=$("#adm-p").value;
+    if(S.admMode==="in"){const {error}=await sb.auth.signInWithPassword({email:em,password:pw});if(error){toast("فشل الدخول: "+error.message);return}S.admOpen=false}
+    else{const {data,error}=await sb.auth.signUp({email:em,password:pw});if(error){toast("تعذّر إنشاء الحساب: "+error.message);return}
+      if(!data.session){toast("تم إنشاء الحساب. افتح إيميلك واضغط رابط التأكيد ثم سجّل الدخول");S.admMode="in";admUI()}else S.admOpen=false}
+    return}
+  const f=e.target.closest&&e.target.closest("form[data-xform]");if(!f)return;e.preventDefault();
+  const k=f.dataset.xform;const b=f.querySelector("button[type=submit]");if(b)b.disabled=true;
+  try{
+    if(k==="news"){
+      const d=Object.fromEntries(new FormData(f));let image=null;const file=f.querySelector("input[type=file]").files[0];
+      if(file)image=await shrink(file);
+      const url=(d.url||"").trim();if(url&&!okUrl(url)){toast("الرابط غير صالح (خاصو يبدا بـ https://)");return}
+      const r=await sb.from("news").insert({title:d.title.trim(),body:(d.body||"").trim(),url:url||null,platform:d.platform,image,author:S.user.email});
+      if(r.error){toast("تعذّر النشر: "+emsg(r.error));return}
+      toast("تم النشر ✓");f.reset();loadNews()}
+    else if(k==="join"){
+      const r=await sb.rpc("request_contributor",{p_note:(new FormData(f).get("note")||"")});
+      if(r.error){toast("تعذّر الإرسال: "+emsg(r.error));return}
+      S.reqd=true;toast("تم إرسال الطلب ✓");render()}
+    else if(k.startsWith("p-"))await submitProp(k,f);
+  }catch(err){toast("خطأ: "+emsg(err))}
+  finally{if(b)b.disabled=false}
 });
-sb.auth.onAuthStateChange((_ev,session)=>{S.admin=!!session;if(!S.admin&&S.tab==="saisir")S.tab="buteuses";admUI();render()});
-admUI();
+document.addEventListener("click",async e=>{
+  const t=e.target.closest&&e.target.closest("[data-a]");if(!t)return;const D=t.dataset;
+  if(D.a==="login"){S.admOpen=true;S.admMode="in";admUI();const x=$("#adm-e");x&&x.focus()}
+  else if(D.a==="lockback"){S.cp=null;S.pl=null;S.club=null;if(S.tab==="ntan")S.tab="buteuses";render()}
+  else if(D.a==="nwdel"){
+    if(!t.dataset.sure){t.dataset.sure="1";t.textContent="تأكيد الحذف";return}
+    const r=await sb.from("news").delete().eq("id",D.id);if(r.error){toast("تعذّر الحذف: "+emsg(r.error));return}loadNews()}
+  else if(D.a==="rv"){
+    const ok=D.ok==="1";const inp=document.querySelector(`[data-reason="${CSS.escape(D.id)}"]`);const reason=inp?inp.value.trim():"";
+    t.disabled=true;const r=await sb.rpc("review_proposal",{p_id:D.id,p_approve:ok,p_reason:reason||null});
+    if(r.error){toast("تعذّر: "+emsg(r.error));t.disabled=false;return}
+    toast(ok?"تم القبول ونُشرت المعلومة ✓":"تم الرفض");Object.keys(subs).forEach(pushColl);loadAdm()}
+  else if(D.a==="rl"){
+    const r=await sb.from("roles").update({role:D.role,requested:false}).eq("user_id",D.uid);
+    if(r.error){toast("تعذّر: "+emsg(r.error));return}toast("تم ✓");loadAdm()}
+});
+sb.auth.onAuthStateChange((_ev,session)=>{
+  S.user=session?session.user:null;S.admin=!!(S.user&&String(S.user.email||"").toLowerCase()===ADMIN_EMAIL);
+  if(!S.user){S.admMode="in";S.role=null;S.reqd=false;S.pend=[];if(["my","adm","saisir"].includes(S.tab))S.tab="buteuses"}
+  admUI();render();
+  if(S.user)setTimeout(async()=>{await loadRole();admUI();render();if(S.admin)loadAdm()},0);
+});
+admUI();loadNews();
 
 render();
 S.db=db;
