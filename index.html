@@ -891,25 +891,26 @@ async function loadMine(){
   try{const r=await sb.from("proposals").select("*").eq("user_id",S.user.id).order("created_at",{ascending:false}).limit(30);if(r.error)throw r.error;S.mine=r.data||[]}catch(e){toast("تعذّر تحميل اقتراحاتك: "+emsg(e))}
   render();
 }
+const srcOpt=`<input type="hidden" name="source" value="">`;
 const srcField=`<label style="grid-column:1/-1">المصدر (رابط أو وصف) *<input name="source" required minlength="3" maxlength="500" placeholder="رابط الصفحة، أو اسم الجريدة/التقرير الرسمي"></label>`;
 function vMy(){
   if(!S.user)return lockView();
   if(!isContrib()){
     if(S.reqd)return `<div class="panel"><h2>⏳ طلبك قيد المراجعة</h2><p class="muted">غادي تتفعل المساهمة بعد ما يوافق المدير. رجع من بعد.</p></div>`;
-    return `<form class="panel" data-xform="join"><h2>طلب الانضمام كمساهم</h2><p class="muted">المساهم يقترح معلومات (نتائج، أهداف، بيانات لاعبات) مع <b>ذكر المصدر</b>، وكل اقتراح كيتراجع من المدير قبل النشر.</p><label>عرّف بنفسك (اختياري)<input name="note" maxlength="300"></label><p><button class="btn" type="submit">إرسال الطلب</button></p></form>`;
+    return `<form class="panel" data-xform="join"><h2>طلب الانضمام كمساهم</h2><p class="muted">المساهم يقترح معلومات (نتائج، أهداف، بيانات لاعبات) وكل اقتراح كيتراجع من المدير قبل النشر.</p><label>عرّف بنفسك (اختياري)<input name="note" maxlength="300"></label><p><button class="btn" type="submit">إرسال الطلب</button></p></form>`;
   }
   if(Date.now()-S.mineT>20000)loadMine();
   const ms=S.matches.filter(m=>m.season===NEW).sort((a,b)=>num(a.round)-num(b.round)||num(a.n)-num(b.n));
-  let h=`<p class="muted">كل اقتراح يتطلب <b>مصدرا</b> وموافقة المدير قبل ما يظهر.</p>`;
-  h+=`<form class="panel grid" data-xform="p-goals"><h2 style="grid-column:1/-1">اقتراح: أهداف لاعبة في موسم</h2><label>اللاعبة<input name="name" list="dl-players" required></label><label>الموسم<select name="season">${SEASONS.filter(k=>k!==NEW).map(k=>`<option value="${k}">${sl(k)}</option>`).join("")}</select></label><label>النادي<input name="club" list="dl-clubs"></label><label>عدد الأهداف<input name="goals" type="number" min="0" required></label>${srcField}<div><button class="btn" type="submit">إرسال للمراجعة</button></div></form>`;
+  let h=`<p class="muted">كل اقتراح كيتراجع من المدير قبل ما يظهر (المصدر إجباري غير فمعلومات اللاعبات).</p>`;
+  h+=`<form class="panel grid" data-xform="p-goals"><h2 style="grid-column:1/-1">اقتراح: أهداف لاعبة في موسم</h2><label>اللاعبة<input name="name" list="dl-players" required></label><label>الموسم<select name="season">${SEASONS.filter(k=>k!==NEW).map(k=>`<option value="${k}">${sl(k)}</option>`).join("")}</select></label><label>النادي<input name="club" list="dl-clubs"></label><label>عدد الأهداف<input name="goals" type="number" min="0" required></label>${srcOpt}<div><button class="btn" type="submit">إرسال للمراجعة</button></div></form>`;
   h+=`<form class="panel grid" data-xform="p-info"><h2 style="grid-column:1/-1">اقتراح: معلومات لاعبة</h2><label>اللاعبة (موجودة)<input name="name" list="dl-players" required></label><label>تاريخ الميلاد<input name="birth" type="date"></label><label>المركز<select name="pos"><option value="">-</option>${POS.map(x=>`<option>${x}</option>`).join("")}</select></label><label>الجنسية<input name="nat" list="dl-nat"></label><label>النادي الحالي<input name="club" list="dl-clubs"></label>${srcField}<div><button class="btn" type="submit">إرسال للمراجعة</button></div></form>`;
-  if(ms.length)h+=`<form class="panel grid" data-xform="p-match"><h2 style="grid-column:1/-1">اقتراح: نتيجة مباراة (موسم 2026-27)</h2><label style="grid-column:1/-1">المباراة<select name="mid">${ms.map(m=>`<option value="${esc(m.id)}">ج${num(m.round)}: ${esc(m.home)} × ${esc(m.away)}</option>`).join("")}</select></label><label>أهداف صاحب الأرض<input name="hg" type="number" min="0" required></label><label>أهداف الضيف<input name="ag" type="number" min="0" required></label>${srcField}<div><button class="btn" type="submit">إرسال للمراجعة</button></div></form>`;
+  if(ms.length)h+=`<form class="panel grid" data-xform="p-match"><h2 style="grid-column:1/-1">اقتراح: نتيجة مباراة (موسم 2026-27)</h2><label style="grid-column:1/-1">المباراة<select name="mid">${ms.map(m=>`<option value="${esc(m.id)}">ج${num(m.round)}: ${esc(m.home)} × ${esc(m.away)}</option>`).join("")}</select></label><label>أهداف صاحب الأرض<input name="hg" type="number" min="0" required></label><label>أهداف الضيف<input name="ag" type="number" min="0" required></label>${srcOpt}<div><button class="btn" type="submit">إرسال للمراجعة</button></div></form>`;
   h+=`<div class="panel"><h2>اقتراحاتي</h2>`+(S.mine.length?`<table class="mini">${S.mine.map(p=>`<tr><td class="l">${esc(p.summary)}${p.reason?`<br><span class="muted">${esc(p.reason)}</span>`:""}</td><td>${ST_AR[p.status]||p.status}</td></tr>`).join("")}</table>`:`<p class="muted">لا توجد اقتراحات بعد.</p>`)+`</div>`;
   return h;
 }
 async function submitProp(kind,f){
   const d=Object.fromEntries(new FormData(f));const src=(d.source||"").trim();
-  if(src.length<3){toast("المصدر إجباري");return}
+  if(src.length<3&&kind==="p-info"){toast("المصدر إجباري");return}
   let payload,summary;
   if(kind==="p-goals"){const name=d.name.trim(),id=rid(name),ex=S.players.some(p=>p.id===id);const row={club:(d.club||"").trim(),goals:num(d.goals)};
     payload=ex?{op:"update",collection:"players",id,data:{seasons:{[d.season]:row}}}:{op:"set",collection:"players",id,data:{name,nameAr:name,nationality:"",seasons:{[d.season]:row}}};
@@ -921,7 +922,7 @@ async function submitProp(kind,f){
   else if(kind==="p-match"){const m=S.matches.find(x=>x.id===d.mid);if(!m){toast("المباراة غير موجودة");return}
     payload={op:"update",collection:"matches",id:m.id,data:{hg:num(d.hg),ag:num(d.ag)}};summary=`ج${num(m.round)}: ${m.home} ${num(d.hg)}-${num(d.ag)} ${m.away}`}
   else return;
-  const r=await sb.from("proposals").insert({user_email:S.user.email,kind,summary,payload,source:src});
+  const r=await sb.from("proposals").insert({user_email:S.user.email,kind,summary,payload,source:src.length>=3?src:"بدون مصدر (مساهم)"});
   if(r.error){toast("تعذّر الإرسال: "+emsg(r.error));return}
   toast("تم الإرسال للمراجعة ✓");f.reset();loadMine();
 }
