@@ -972,7 +972,9 @@ document.addEventListener("click",async e=>{
     if(r.error){toast("تعذّر: "+emsg(r.error));return}toast("تم ✓");loadAdm()}
 });
 sb.auth.onAuthStateChange((_ev,session)=>{
-  S.user=session?session.user:null;S.admin=!!(S.user&&String(S.user.email||"").toLowerCase()===ADMIN_EMAIL);
+  const nu=session?session.user:null;
+  if((nu&&S.user&&nu.id===S.user.id)||(!nu&&!S.user)){if(nu)S.user=nu;return}
+  S.user=nu;S.admin=!!(S.user&&String(S.user.email||"").toLowerCase()===ADMIN_EMAIL);
   if(!S.user){S.admMode="in";S.role=null;S.reqd=false;S.pend=[];if(["my","adm","saisir"].includes(S.tab))S.tab="jornees"}
   admUI();render();
   if(S.user)setTimeout(async()=>{await loadRole();admUI();render();if(S.admin)loadAdm()},0);
@@ -986,7 +988,23 @@ function lockdown(){
   v.querySelectorAll(MUT).forEach(x=>x.remove());
   v.querySelectorAll("[data-ntpl]").forEach(x=>{x.removeAttribute("data-ntpl");x.style.cursor="default"});
 }
-const _r0=render0;render0=function(){_r0();lockdown()};
+/* مسودات الاستمارات: ما تضيع المعلومات عند الخروج أو التحديث */
+const draftKey=f=>"dmcdraft:"+S.tab+"|"+(f.dataset.form||f.dataset.xform||f.dataset.cform||f.id||"f")+"|"+(f.dataset.id||S.cedit||S.edit||S.nte||S.coedit||S.pl||S.cp||"");
+function saveDraft(f){try{const o={};f.querySelectorAll("input,textarea,select").forEach(el=>{if(!el.name||el.type==="file"||el.type==="password")return;o[el.name]=el.type==="checkbox"?el.checked:el.value});localStorage.setItem(draftKey(f),JSON.stringify({t:Date.now(),o}))}catch(_){}}
+function restoreDrafts(){
+  try{document.querySelectorAll("#view form").forEach(f=>{
+    const k=draftKey(f),raw=localStorage.getItem(k);if(!raw||f.dataset.dirty)return;
+    const d=JSON.parse(raw);if(Date.now()-d.t>172800000){localStorage.removeItem(k);return}
+    let any=false;
+    f.querySelectorAll("input,textarea,select").forEach(el=>{
+      if(!el.name||!(el.name in d.o)||el.type==="file"||el.type==="password")return;
+      if(el.type==="checkbox"){el.checked=!!d.o[el.name]}else if(el.value!==d.o[el.name]){el.value=d.o[el.name];any=true}});
+    if(any)f.dataset.dirty="1"})}catch(_){}
+}
+const onEdit=e=>{const f=e.target.closest&&e.target.closest("#view form");if(f){f.dataset.dirty="1";saveDraft(f)}};
+document.addEventListener("input",onEdit,true);document.addEventListener("change",onEdit,true);
+document.addEventListener("submit",e=>{const f=e.target;if(f&&f.closest&&f.closest("#view")){try{localStorage.removeItem(draftKey(f))}catch(_){}}},true);
+const _r0=render0;render0=function(){_r0();lockdown();restoreDrafts()};
 
 /* ---------- قفل الزوار، الأعلام، الشعارات ---------- */
 const LOCKED=["buteuses","ntan","etrangeres","records"];
@@ -1026,7 +1044,7 @@ const COMP_DEF=[
   ["pro",{name:"البطولة برو (رجال)",kind:"football",groups:[]}]];
 const kindAr=k=>k==="futsal"?"فوتسال":"كرة القدم";
 db.collection("comps").onSnapshot(s=>{S.comps=s.docs.map(d=>({id:d.id,...d.data()}));if(S.tab==="comp")render()},()=>{});
-db.collection("cmatches").onSnapshot(s=>{S.cmatches=s.docs.map(d=>({id:d.id,...d.data()}));const a=document.activeElement;if(S.tab==="comp"&&!(a&&a.closest&&a.closest("#view form")))render()},()=>{});
+db.collection("cmatches").onSnapshot(s=>{S.cmatches=s.docs.map(d=>({id:d.id,...d.data()}));if(S.tab==="comp"&&!document.querySelector("#view form[data-dirty]"))render()},()=>{});
 
 const playedM=m=>m.hg!==""&&m.hg!=null&&m.ag!==""&&m.ag!=null;
 function parseSc(t){
@@ -1141,7 +1159,7 @@ render();
 S.db=db;
 (()=>{
   const sub=(path,key)=>{let first=true;db.collection(path).onSnapshot(snap=>{S[key]=snap.docs.map(d=>({id:d.id,...d.data()}));if(first){first=false;S.loaded++}
-    const a=document.activeElement;if(S.loaded>=9&&a&&a.closest&&a.closest("#view form")){return}render()},err=>{toast("تعذّر تحميل "+path+" ["+(err&&err.code||"")+"]");if(first){first=false;S.loaded++}render()})};
+    if(S.loaded>=9&&document.querySelector("#view form[data-dirty]")){return}render()},err=>{toast("تعذّر تحميل "+path+" ["+(err&&err.code||"")+"]");if(first){first=false;S.loaded++}render()})};
   sub("players","players");sub("coaches","coaches");sub("standings","standings");sub("titles","titles");sub("matches","matches");sub("clubs","clubs");sub("nt","nt");sub("ntb","ntb");sub("coachinfo","coachinfo");
   db.collection("pro").onSnapshot(snap=>{S.pro=snap.docs.map(d=>({id:d.id,...d.data()}));if(S.tab==="pro"&&S.loaded>=9)render()},()=>{});
   // realtime
