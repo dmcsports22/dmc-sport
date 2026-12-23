@@ -2216,6 +2216,40 @@ document.addEventListener("click",async e=>{
   if(e.target.closest("[data-nlcsv]")){const b=new Blob(["email,date\n"+S.nl.map(x=>x.email+","+String(x.created_at).slice(0,10)).join("\n")],{type:"text/csv"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="newsletter.csv";document.body.appendChild(a);a.click();a.remove();return}
   const r=e.target.closest("[data-nlrm]");if(r&&confirm("حذف هذا الإيميل؟")){try{const x=await sb.rpc("remove_newsletter",{p_email:r.dataset.nlrm});if(x.error)throw x.error;loadNl()}catch(_){toast("تعذّر الحذف")}}
 });
+
+/* ================= اختيار اللاعبات الدوليات بالضغط على + ================= */
+S.ntMode="xi";
+const NT_MODES=[["xi","أساسية"],["bench","احتياط"],["subin","دخلت"],["subout","خرجت"],["goal","مسجلة"],["ast","تمريرة"]];
+{const _ne=ntEditor;ntEditor=function(){
+  const h=_ne();const d=S.ntd;if(!d)return h;
+  const pool=S.P.filter(p=>num(p.ntCaps)>0||num(p.ntCapsBase)>0).sort((a,b)=>String(a.nameAr||a.name).localeCompare(String(b.nameAr||b.name),"ar"));
+  const inL=p=>d.xi.some(x=>x.pid===p.id)?"xi":d.bench.some(x=>x.pid===p.id)?"bench":"";
+  const mode=S.ntMode||"xi";
+  const panel=`<div class="panel" style="margin:10px 0;background:var(--soft,#f3f3ee)"><b>اللاعبات الدوليات</b><div class="muted" style="font-size:13px;margin:2px 0 6px">اختر الخانة، ثم اضغط + قدام اللاعبة.</div><div id="ntp-modes" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${NT_MODES.map(([k,l])=>`<button type="button" data-ntmode="${k}" class="btn${k===mode?"":" ghost"}" style="padding:6px 12px">${l}</button>`).join("")}</div><input id="ntp-q" type="search" placeholder="بحث عن لاعبة…" style="width:100%;margin-bottom:6px"><div id="ntp-list" style="max-height:260px;overflow:auto">${pool.map(p=>{const s=inL(p);return `<div data-ntrow="${esc((p.nameAr||"")+" "+p.name)}" style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line,#e5e5e5)"><span style="flex:1;min-width:0">${esc(p.nameAr||p.name)}${s?` <span class="muted" style="font-size:12px">${s==="xi"?"✓ أساسية":"✓ احتياط"}</span>`:""}</span><button type="button" class="btn" data-ntpool="${esc(p.id)}" style="padding:4px 14px;font-size:20px;line-height:1">+</button></div>`}).join("")||`<span class="muted">لا لاعبات دوليات مسجلات بعد. اكتب الاسم يدويا.</span>`}</div></div>`;
+  const k='<div class="muted">التشكيلة الأساسية';
+  return h.includes(k)?h.replace(k,panel+k):h;
+}}
+document.addEventListener("click",e=>{
+  const m=e.target.closest&&e.target.closest("[data-ntmode]");
+  if(m){S.ntMode=m.dataset.ntmode;document.querySelectorAll("[data-ntmode]").forEach(b=>b.classList.toggle("ghost",b.dataset.ntmode!==S.ntMode));return}
+  const b=e.target.closest&&e.target.closest("[data-ntpool]");if(!b||!S.admin||!S.ntd)return;
+  const p=S.P.find(x=>x.id===b.dataset.ntpool);if(!p)return;const nm=p.name,mode=S.ntMode||"xi";
+  const setIn=(sel,v)=>{const i=document.querySelector(sel);if(i)i.value=v};
+  const setMode=k=>{S.ntMode=k;document.querySelectorAll("[data-ntmode]").forEach(x=>x.classList.toggle("ghost",x.dataset.ntmode!==k))};
+  if(mode==="xi"||mode==="bench"){
+    if(S.ntd.xi.some(x=>x.pid===p.id)||S.ntd.bench.some(x=>x.pid===p.id)){toast("مضافة مسبقا");return}
+    S.ntd[mode].push(ntpick(nm));const y=scrollY;const q=(document.getElementById("ntp-q")||{}).value||"";render();scrollTo(0,y);
+    const qi=document.getElementById("ntp-q");if(qi&&q){qi.value=q;qi.dispatchEvent(new Event("input"))}
+    toast("أُضيفت: "+(p.nameAr||nm));return}
+  if(mode==="subin"){setIn('[data-ntsub="in"]',nm);setMode("subout");toast("دخلت: "+(p.nameAr||nm)+". اختر الخارجة");return}
+  if(mode==="subout"){setIn('[data-ntsub="out"]',nm);toast("خرجت: "+(p.nameAr||nm)+". اضغط + تغيير");return}
+  if(mode==="goal"){setIn('[data-ntg="p"]',nm);toast("المسجلة: "+(p.nameAr||nm)+". اضغط + هدف");return}
+  if(mode==="ast"){setIn('[data-ntg="ast"]',nm);toast("التمريرة: "+(p.nameAr||nm));return}
+});
+document.addEventListener("input",e=>{
+  const q=e.target;if(!q||q.id!=="ntp-q")return;const t=_nm(q.value);
+  document.querySelectorAll("[data-ntrow]").forEach(r=>{r.style.display=!t||_nm(r.dataset.ntrow).includes(t)?"":"none"});
+});
 S.lang="ar";try{localStorage.removeItem("dmclang")}catch(_){}
 
 render();
