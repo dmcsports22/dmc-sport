@@ -1855,8 +1855,8 @@ setInterval(()=>{
     let id=localStorage.getItem("dmc_dev");if(!id){id=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2)).replace(/-/g,"");localStorage.setItem("dmc_dev",id)}
     const ua=navigator.userAgent||"",plat=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)?"ios":/Android/.test(ua)?"android":"other";
     const sa=()=>(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true;
-    const log=inst=>{try{sb.rpc("log_app_open",{p_device:id,p_platform:plat,p_standalone:!!sa(),p_installed:!!inst||localStorage.getItem("dmc_inst")==="1"}).then(()=>{},()=>{})}catch(_){}};
-    window.addEventListener("appinstalled",()=>{try{localStorage.setItem("dmc_inst","1")}catch(_){}log(true)});
+    const log=(inst,visit=true)=>{try{sb.rpc("log_app_open",{p_device:id,p_platform:plat,p_standalone:!!sa(),p_installed:!!inst||localStorage.getItem("dmc_inst")==="1",p_visit:visit}).then(()=>{},()=>{})}catch(_){}};
+    window.addEventListener("appinstalled",()=>{try{localStorage.setItem("dmc_inst","1")}catch(_){}log(true,false)});
     if(!sessionStorage.getItem("dmc_logged")){sessionStorage.setItem("dmc_logged","1");setTimeout(()=>log(false),2500)}
   }catch(_){}
 })();
@@ -1869,7 +1869,7 @@ async function loadIns(){
 {const _va=vAdm;vAdm=function(){let h=_va();
   if(Date.now()-S.insT>60000)loadIns();
   const i=S.ins;
-  const box=`<div class="panel"><h2>📲 تثبيت التطبيق</h2>${!i?`<span class="muted">جاري التحميل…</span>`:i.err?`<p class="muted" style="margin:0">ما بدّاش بعد. شغّل ملف installs.sql مرة وحدة فـ Supabase (SQL Editor).</p>`:`<table class="mini"><tr><td class="l">الأجهزة اللي ثبتات التطبيق</td><td><b>${num(i.installed)}</b></td></tr><tr><td class="l">ثبّتوه هاد الأسبوع</td><td><b>${num(i.installed_7d)}</b></td></tr><tr><td class="l">نشيطين هاد الأسبوع (من المثبّتين)</td><td><b>${num(i.active_installed_7d)}</b></td></tr><tr><td class="l">أندرويد / آيفون</td><td><b>${num(i.android)} / ${num(i.ios)}</b></td></tr><tr><td class="l">كل الأجهزة اللي دخلات للموقع</td><td><b>${num(i.devices)}</b></td></tr></table><p class="muted" style="margin:6px 0 0;font-size:12px">كيتحسب غير من بدا التتبع. جهاز كيتحسب مرة وحدة.</p>`}</div>`;
+  const box=`<div class="panel"><h2>📊 الزيارات وتثبيت التطبيق</h2>${!i?`<span class="muted">جاري التحميل…</span>`:i.err?`<p class="muted" style="margin:0">ما بدّاش بعد. شغّل ملف installs.sql مرة وحدة فـ Supabase (SQL Editor).</p>`:`<table class="mini">${i.visits_total!=null?`<tr><td class="l">الزيارات اليوم</td><td><b>${num(i.visits_today)}</b> <span class="muted">(${num(i.visitors_today)} زائر)</span></td></tr><tr><td class="l">الزيارات 7 أيام</td><td><b>${num(i.visits_7d)}</b> <span class="muted">(${num(i.visitors_7d)} زائر)</span></td></tr><tr><td class="l">الزيارات 30 يوم</td><td><b>${num(i.visits_30d)}</b></td></tr><tr><td class="l">كل الزيارات</td><td><b>${num(i.visits_total)}</b></td></tr>`:`<tr><td class="l muted" colspan="2">لتفعيل الزيارات شغّل installs2.sql</td></tr>`}<tr><td class="l">الأجهزة اللي ثبتات التطبيق</td><td><b>${num(i.installed)}</b></td></tr><tr><td class="l">ثبّتوه هاد الأسبوع</td><td><b>${num(i.installed_7d)}</b></td></tr><tr><td class="l">نشيطين هاد الأسبوع (من المثبّتين)</td><td><b>${num(i.active_installed_7d)}</b></td></tr><tr><td class="l">أندرويد / آيفون</td><td><b>${num(i.android)} / ${num(i.ios)}</b></td></tr><tr><td class="l">كل الأجهزة اللي دخلات للموقع</td><td><b>${num(i.devices)}</b></td></tr></table><p class="muted" style="margin:6px 0 0;font-size:12px">كيتحسب غير من بدا التتبع. جهاز كيتحسب مرة وحدة.</p>`}</div>`;
   return box+h}}
 
 /* ---------- اللغات: العربية / Français / English ---------- */
