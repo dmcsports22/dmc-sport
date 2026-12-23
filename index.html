@@ -969,7 +969,7 @@ async function loadAdm(){
       sb.from("proposals").select("*").eq("status","pending").order("created_at"),
       sb.from("roles").select("*").eq("requested",true).eq("role","member"),
       sb.from("roles").select("*").eq("role","contributor"),
-      sb.from("proposals").select("*").neq("status","pending").order("reviewed_at",{ascending:false}).limit(15)]);
+      sb.from("proposals").select("*").neq("status","pending").order("reviewed_at",{ascending:false}).limit(5)]);
     for(const x of [a,b,c,d])if(x.error)throw x.error;
     S.pend=a.data||[];S.reqs=b.data||[];S.contribs=c.data||[];S.hist=d.data||[];
   }catch(e){toast("تعذّر تحميل الإدارة: "+emsg(e))}
@@ -985,7 +985,7 @@ function vAdm(){
   h+=`<div class="panel"><h2>طلبات الانضمام (${S.reqs.length})</h2>`+(S.reqs.length?`<table class="mini">${S.reqs.map(r=>`<tr><td class="l">${esc(r.email)}${r.note?`<br><span class="muted">${esc(r.note)}</span>`:""}</td><td><button class="btn" data-a="rl" data-uid="${esc(r.user_id)}" data-role="contributor">قبول</button> <button class="btn ghost" data-a="rl" data-uid="${esc(r.user_id)}" data-role="member">رفض</button></td></tr>`).join("")}</table>`:`<p class="muted">لا توجد طلبات.</p>`)+`</div>`;
   h+=`<div class="panel"><h2>اقتراحات تنتظر المراجعة (${S.pend.length})</h2>`+(S.pend.length?S.pend.map(p=>`<div style="border-top:1px solid var(--line);padding:8px 0"><b>${esc(p.summary)}</b><br><span class="muted">من ${esc(p.user_email||"")} · ${fdate(p.created_at)}</span><br>المصدر: ${okUrl(p.source)?`<a href="${esc(p.source)}" target="_blank" rel="noopener noreferrer">${esc(p.source)}</a>`:esc(p.source)}<div class="bar" style="margin:6px 0 0"><input data-reason="${esc(p.id)}" placeholder="سبب الرفض (اختياري)"><button class="btn" data-a="rv" data-id="${esc(p.id)}" data-ok="1">قبول</button><button class="btn red" data-a="rv" data-id="${esc(p.id)}" data-ok="0">رفض</button></div></div>`).join(""):`<p class="muted">لا توجد اقتراحات.</p>`)+`</div>`;
   h+=`<div class="panel"><h2>المساهمون (${S.contribs.length})</h2>`+(S.contribs.length?`<table class="mini">${S.contribs.map(r=>`<tr><td class="l">${esc(r.email)}</td><td><button class="btn ghost" data-a="rl" data-uid="${esc(r.user_id)}" data-role="member">سحب</button></td></tr>`).join("")}</table>`:`<p class="muted">لا يوجد.</p>`)+`</div>`;
-  h+=`<div class="panel"><h2>السجل (آخر 15)</h2>`+(S.hist.length?`<table class="mini">${S.hist.map(p=>`<tr><td class="l">${esc(p.summary)}<br><span class="muted">${esc(p.user_email||"")} · ${fdate(p.reviewed_at)}${p.reason?" · "+esc(p.reason):""}</span></td><td>${ST_AR[p.status]||p.status}</td></tr>`).join("")}</table>`:`<p class="muted">فارغ.</p>`)+`</div>`;
+  h+=`<div class="panel"><h2>السجل (آخر 5)</h2>`+(S.hist.length?`<table class="mini">${S.hist.slice(0,5).map(p=>`<tr><td class="l">${esc(p.summary)}<br><span class="muted">${esc(p.user_email||"")} · ${fdate(p.reviewed_at)}${p.reason?" · "+esc(p.reason):""}</span></td><td>${ST_AR[p.status]||p.status}</td></tr>`).join("")}</table>`:`<p class="muted">فارغ.</p>`)+`</div>`;
   return h;
 }
 
@@ -1148,6 +1148,8 @@ function vNT(){
   return h+lockNote("التشكيلات والهدافات والمدربون وترتيب اللاعبات للمسجلين");
 }
 Object.assign(ISO,{"مالطا":"MT","مولدوفا":"MD","بولندا":"PL","إيرلندا":"IE","سلوفاكيا":"SK","البوسنة والهرسك":"BA","التشيك":"CZ","سويسرا":"CH","جامايكا":"JM","كوريا الجنوبية":"KR"});
+
+document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("[data-histmore]")){S.histN=(5)+25;render()}});
 
 /* ---------- منافسات إضافية (إدخال يدوي) ---------- */
 Object.assign(S,{comps:[],cmatches:[],cm:null,cseason:NEW,cgroup:"",csub:"res",cround:null,cedit:null});
