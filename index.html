@@ -2122,6 +2122,60 @@ document.addEventListener("submit",async e=>{
     toast("أُضيف الفريق ✓");f.reset();S.xt=id;S.pl=null;S.club=null;S.tab="equipes";render();scrollTo(0,0)}catch(_){}
 });
 document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("[data-tab]"))S.xt=null},true);
+
+/* ================= عدّاد الزيارات لكل خبر/بروفيل (يظهر للمدير فقط) ================= */
+const VK=["news","player","club","nt","xteam"];
+S.vc={};S.vcT=0;S._vlog=new Set();
+function devId(){try{return localStorage.getItem("dmc_dev")||""}catch(_){return ""}}
+function logView(kind,id){
+  if(!id||S.admin)return;const d=devId();if(d.length<8)return;
+  const k=kind+"|"+id;if(S._vlog.has(k))return;S._vlog.add(k);
+  try{sb.rpc("log_view",{p_kind:kind,p_id:String(id),p_device:d}).then(()=>{},()=>{})}catch(_){}
+}
+async function loadVc(){
+  if(!S.admin)return;S.vcT=Date.now();
+  for(const k of VK){try{const r=await sb.rpc("view_counts",{p_kind:k});if(r.error)throw r.error;const m={};(r.data||[]).forEach(x=>m[x.item_id]={v:Number(x.views),u:Number(x.visitors)});S.vc[k]=m}catch(_){S.vc[k]=S.vc[k]||{};S.vcErr=1}}
+  render();
+}
+const vcOf=(k,id)=>((S.vc[k]||{})[id])||{v:0,u:0};
+const vcBadge=(k,id)=>{const x=vcOf(k,id);return `<span class="vcb" style="display:inline-block;background:#16301a;color:#fff;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700">👁 ${x.u} زائر · ${x.v} زيارة</span>`};
+{const _rv=render;render=function(){_rv();
+  try{
+    const v=document.getElementById("view");if(!v)return;
+    if(S.admin){
+      if(Date.now()-S.vcT>60000)loadVc();
+      const top=(html)=>{const d=document.createElement("div");d.style.cssText="margin:0 0 10px";d.innerHTML=html;v.insertBefore(d,v.firstChild)};
+      if(S.tab==="equipes"){
+        if(S.pl)top(vcBadge("player",S.pl));else if(S.club)top(vcBadge("club",S.club));else if(S.xt)top(vcBadge("xteam",S.xt));
+      }
+      if(S.tab==="news"&&S.news){
+        const full=S.news.filter((n,i)=>i===0||S.nwOpen===n.id);
+        v.querySelectorAll("article.panel").forEach((a,i)=>{const n=full[i];if(n){const d=document.createElement("div");d.style.cssText="margin:6px 0";d.innerHTML=vcBadge("news",n.id);a.insertBefore(d,a.firstChild)}});
+        v.querySelectorAll('[data-a="nwopen"]').forEach(c=>{const d=document.createElement("div");d.style.cssText="margin:4px 0 0";d.innerHTML=vcBadge("news",c.dataset.id);c.parentNode.insertBefore(d,c.nextSibling)});
+      }
+      if(S.tab==="nt"){
+        v.querySelectorAll(".match.ntc").forEach(m=>{const b=m.querySelector("[data-ntedit]");if(!b)return;const d=document.createElement("div");d.style.cssText="margin:4px 0";d.innerHTML=vcBadge("nt",b.dataset.ntedit);m.insertBefore(d,m.firstChild)});
+      }
+    }else{
+      if(S.tab==="equipes"){if(S.pl)logView("player",S.pl);else if(S.club)logView("club",S.club);else if(S.xt)logView("xteam",S.xt)}
+      if(S.tab==="news"&&S.news&&S.news.length){logView("news",S.news[0].id);if(S.nwOpen)logView("news",S.nwOpen)}
+    }
+  }catch(_){}
+}}
+document.addEventListener("click",e=>{
+  if(S.admin)return;const sc=e.target.closest&&e.target.closest(".match.ntc>.score");if(!sc)return;
+  const b=sc.parentElement.querySelector("[data-ntedit]");if(b)logView("nt",b.dataset.ntedit);
+});
+/* لوحة الإدارة: الأكثر زيارة */
+{const _vt=vAdm;vAdm=function(){
+  let h=_vt();if(!S.vcT)loadVc();
+  const top=(k,n,label)=>{const m=S.vc[k]||{};return Object.entries(m).sort((a,b)=>b[1].u-a[1].u||b[1].v-a[1].v).slice(0,n).map(([id,x])=>({id,x,label:label(id)})).filter(r=>r.label)};
+  const pl=top("player",5,id=>{const p=S.P.find(q=>q.id===id);return p&&(p.nameAr||p.name)});
+  const nw=top("news",5,id=>{const n=(S.news||[]).find(q=>String(q.id)===id);return n&&n.title});
+  const row=(r,i)=>`<tr><td>${i+1}</td><td class="l">${esc(r.label)}</td><td><b>${r.x.u}</b> زائر</td><td class="muted">${r.x.v} زيارة</td></tr>`;
+  const box=`<div class="panel"><h2>🔥 الأكثر زيارة</h2>${S.vcErr&&!Object.keys(S.vc).length?`<p class="muted" style="margin:0">شغّل ملف views.sql مرة وحدة فـ Supabase.</p>`:`<h3 style="margin:8px 0 4px;font-size:16px">أكثر 5 بروفايلات</h3>${pl.length?`<table class="mini">${pl.map(row).join("")}</table>`:`<span class="muted">لا بيانات بعد.</span>`}<h3 style="margin:14px 0 4px;font-size:16px">أكثر 5 أخبار قراءة</h3>${nw.length?`<table class="mini">${nw.map(row).join("")}</table>`:`<span class="muted">لا بيانات بعد.</span>`}<p class="muted" style="margin:10px 0 0;font-size:13px">زياراتك أنت كمدير لا تُحسب. الزائر يُحسب مرة وحدة فاليوم لكل عنصر.</p>`}</div>`;
+  return box+h;
+}}
 S.lang="ar";try{localStorage.removeItem("dmclang")}catch(_){}
 
 render();
