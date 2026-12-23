@@ -2225,17 +2225,18 @@ const NT_MODES=[["xi","أساسية"],["bench","احتياط"],["subin","دخل�
   const pool=S.P.filter(p=>num(p.ntCaps)>0||num(p.ntCapsBase)>0).sort((a,b)=>String(a.nameAr||a.name).localeCompare(String(b.nameAr||b.name),"ar"));
   const inL=p=>d.xi.some(x=>x.pid===p.id)?"xi":d.bench.some(x=>x.pid===p.id)?"bench":"";
   const mode=S.ntMode||"xi";
-  const panel=`<div class="panel" style="margin:10px 0;background:var(--soft,#f3f3ee)"><b>اللاعبات الدوليات</b><div class="muted" style="font-size:13px;margin:2px 0 6px">اختر الخانة، ثم اضغط + قدام اللاعبة.</div><div id="ntp-modes" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${NT_MODES.map(([k,l])=>`<button type="button" data-ntmode="${k}" class="btn${k===mode?"":" ghost"}" style="padding:6px 12px">${l}</button>`).join("")}</div><input id="ntp-q" type="search" placeholder="بحث عن لاعبة…" style="width:100%;margin-bottom:6px"><div id="ntp-list" style="max-height:260px;overflow:auto">${pool.map(p=>{const s=inL(p);return `<div data-ntrow="${esc((p.nameAr||"")+" "+p.name)}" style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line,#e5e5e5)"><span style="flex:1;min-width:0">${esc(p.nameAr||p.name)}${s?` <span class="muted" style="font-size:12px">${s==="xi"?"✓ أساسية":"✓ احتياط"}</span>`:""}</span><button type="button" class="btn" data-ntpool="${esc(p.id)}" style="padding:4px 14px;font-size:20px;line-height:1">+</button></div>`}).join("")||`<span class="muted">لا لاعبات دوليات مسجلات بعد. اكتب الاسم يدويا.</span>`}</div></div>`;
+  const panel=`<div class="panel" style="margin:10px 0;background:var(--soft,#f3f3ee)"><b>اللاعبات الدوليات</b><div class="muted" style="font-size:13px;margin:2px 0 6px">اختر الخانة، ثم اضغط + قدام اللاعبة.</div><div id="ntp-modes" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${NT_MODES.map(([k,l])=>`<button type="button" data-ntmode="${k}" class="btn${k===mode?"":" ghost"}" style="padding:6px 12px">${l}</button>`).join("")}</div><input id="ntp-q" type="search" placeholder="بحث عن لاعبة…" style="width:100%;margin-bottom:6px"><div id="ntp-list" style="max-height:260px;overflow:auto">${pool.map(p=>{const s=inL(p);return `<div data-ntrow="${esc((p.nameAr||"")+" "+p.name)}" data-ntin="${s}" style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line,#e5e5e5)"><span style="flex:1;min-width:0">${esc(p.nameAr||p.name)}${s?` <span class="muted" style="font-size:12px">${s==="xi"?"✓ أساسية":"✓ احتياط"}</span>`:""}</span><button type="button" class="btn" data-ntpool="${esc(p.id)}" style="padding:4px 14px;font-size:20px;line-height:1">+</button></div>`}).join("")||`<span class="muted">لا لاعبات دوليات مسجلات بعد. اكتب الاسم يدويا.</span>`}</div></div>`;
+  setTimeout(ntFilter,0);
   const k='<div class="muted">التشكيلة الأساسية';
   return h.includes(k)?h.replace(k,panel+k):h;
 }}
 document.addEventListener("click",e=>{
   const m=e.target.closest&&e.target.closest("[data-ntmode]");
-  if(m){S.ntMode=m.dataset.ntmode;document.querySelectorAll("[data-ntmode]").forEach(b=>b.classList.toggle("ghost",b.dataset.ntmode!==S.ntMode));return}
+  if(m){S.ntMode=m.dataset.ntmode;document.querySelectorAll("[data-ntmode]").forEach(b=>b.classList.toggle("ghost",b.dataset.ntmode!==S.ntMode));ntFilter();return}
   const b=e.target.closest&&e.target.closest("[data-ntpool]");if(!b||!S.admin||!S.ntd)return;
   const p=S.P.find(x=>x.id===b.dataset.ntpool);if(!p)return;const nm=p.name,mode=S.ntMode||"xi";
   const setIn=(sel,v)=>{const i=document.querySelector(sel);if(i)i.value=v};
-  const setMode=k=>{S.ntMode=k;document.querySelectorAll("[data-ntmode]").forEach(x=>x.classList.toggle("ghost",x.dataset.ntmode!==k))};
+  const setMode=k=>{S.ntMode=k;document.querySelectorAll("[data-ntmode]").forEach(x=>x.classList.toggle("ghost",x.dataset.ntmode!==k));ntFilter()};
   if(mode==="xi"||mode==="bench"){
     if(S.ntd.xi.some(x=>x.pid===p.id)||S.ntd.bench.some(x=>x.pid===p.id)){toast("مضافة مسبقا");return}
     S.ntd[mode].push(ntpick(nm));const y=scrollY;const q=(document.getElementById("ntp-q")||{}).value||"";render();scrollTo(0,y);
@@ -2246,10 +2247,11 @@ document.addEventListener("click",e=>{
   if(mode==="goal"){setIn('[data-ntg="p"]',nm);toast("المسجلة: "+(p.nameAr||nm)+". اضغط + هدف");return}
   if(mode==="ast"){setIn('[data-ntg="ast"]',nm);toast("التمريرة: "+(p.nameAr||nm));return}
 });
-document.addEventListener("input",e=>{
-  const q=e.target;if(!q||q.id!=="ntp-q")return;const t=_nm(q.value);
-  document.querySelectorAll("[data-ntrow]").forEach(r=>{r.style.display=!t||_nm(r.dataset.ntrow).includes(t)?"":"none"});
-});
+function ntFilter(){
+  const qi=document.getElementById("ntp-q");const t=_nm(qi?qi.value:"");const hideIn=(S.ntMode==="xi"||S.ntMode==="bench");
+  document.querySelectorAll("[data-ntrow]").forEach(r=>{const hid=(hideIn&&r.dataset.ntin)||(t&&!_nm(r.dataset.ntrow).includes(t));r.style.display=hid?"none":""});
+}
+document.addEventListener("input",e=>{if(e.target&&e.target.id==="ntp-q")ntFilter()});
 S.lang="ar";try{localStorage.removeItem("dmclang")}catch(_){}
 
 render();
