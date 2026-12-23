@@ -2184,6 +2184,36 @@ document.addEventListener("click",e=>{
   const box=`<div class="panel"><h2>🔥 الأكثر زيارة</h2>${S.vcErr&&!Object.keys(S.vc).length?`<p class="muted" style="margin:0">شغّل ملف views.sql مرة وحدة فـ Supabase.</p>`:`<h3 style="margin:8px 0 4px;font-size:16px">أكثر 5 بروفايلات</h3>${pl.length?`<table class="mini">${pl.map(row).join("")}</table>`:`<span class="muted">لا بيانات بعد.</span>`}<h3 style="margin:14px 0 4px;font-size:16px">أكثر 5 أخبار قراءة</h3>${nw.length?`<table class="mini">${nw.map(row).join("")}</table>`:`<span class="muted">لا بيانات بعد.</span>`}<p class="muted" style="margin:10px 0 0;font-size:13px">زياراتك أنت كمدير لا تُحسب. الزائر يُحسب مرة وحدة فاليوم لكل عنصر.</p>`}</div>`;
   return box+h;
 }}
+
+/* ================= النشرة البريدية ================= */
+{const _vn=vNews;vNews=function(){
+  let h=_vn();
+  if(S.admin)return h;
+  let done=false;try{done=localStorage.getItem("dmc_nl")==="1"}catch(_){}
+  const box=done?`<div class="panel" style="text-align:center">✅ أنت مشترك فالنشرة. غادي توصلك الأخبار والنتائج.</div>`:`<div class="panel" style="background:linear-gradient(160deg,#16301a,#3f6a1d);color:#fff"><h2 style="color:#fff;margin:0 0 4px">📬 اشترك فالنشرة</h2><p style="margin:0 0 10px;opacity:.9">دخل الإيميل ديالك وتوصل بكل خبر جديد ونتائج المباريات.</p><form id="nl-f" style="display:flex;gap:8px"><input name="email" type="email" required placeholder="example@email.com" dir="ltr" maxlength="254" style="flex:1;min-width:0;padding:10px;border-radius:10px;border:0"><button class="btn" style="background:#fff;color:#16301a;font-weight:800">اشتراك</button></form></div>`;
+  return box+h;
+}}
+document.addEventListener("submit",async e=>{
+  const f=e.target.closest&&e.target.closest("#nl-f");if(!f)return;e.preventDefault();
+  const em=(new FormData(f).get("email")||"").trim();if(!em)return;
+  try{const r=await sb.rpc("subscribe_newsletter",{p_email:em});if(r.error)throw r.error;
+    if(r.data==="ok"){try{localStorage.setItem("dmc_nl","1")}catch(_){}toast("تم الاشتراك ✓");render()}else toast("الإيميل غير صحيح")}
+  catch(_){toast("تعذّر الاشتراك. حاول مرة أخرى")}
+});
+S.nl=null;S.nlT=0;
+async function loadNl(){S.nlT=Date.now();try{const r=await sb.rpc("list_newsletter");if(r.error)throw r.error;S.nl=r.data||[]}catch(_){S.nl={err:1}}if(S.tab==="adm")render()}
+{const _vn2=vAdm;vAdm=function(){
+  let h=_vn2();if(Date.now()-S.nlT>60000)loadNl();
+  const l=S.nl;
+  const box=`<div class="panel"><h2>📬 المشتركون في النشرة${Array.isArray(l)?" ("+l.length+")":""}</h2>${!l?`<span class="muted">جاري التحميل…</span>`:l.err?`<p class="muted" style="margin:0">شغّل ملف newsletter.sql مرة وحدة فـ Supabase.</p>`:!l.length?`<span class="muted">لا مشتركين بعد.</span>`:`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><button class="btn" data-nlcopy="1">نسخ كل الإيميلات</button><button class="btn ghost" data-nlcsv="1">تحميل CSV</button></div><div style="max-height:260px;overflow:auto"><table class="mini">${l.map(x=>`<tr><td class="l" dir="ltr" style="text-align:left">${esc(x.email)}</td><td class="muted" style="font-size:12px">${esc(String(x.created_at).slice(0,10))}</td><td><button class="btn ghost" data-nlrm="${esc(x.email)}">✕</button></td></tr>`).join("")}</table></div>`}</div>`;
+  return box+h;
+}}
+document.addEventListener("click",async e=>{
+  if(!S.admin||!Array.isArray(S.nl))return;
+  if(e.target.closest("[data-nlcopy]")){const t=S.nl.map(x=>x.email).join(", ");try{await navigator.clipboard.writeText(t);toast("تم النسخ ✓")}catch(_){const a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove();toast("تم النسخ ✓")}return}
+  if(e.target.closest("[data-nlcsv]")){const b=new Blob(["email,date\n"+S.nl.map(x=>x.email+","+String(x.created_at).slice(0,10)).join("\n")],{type:"text/csv"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="newsletter.csv";document.body.appendChild(a);a.click();a.remove();return}
+  const r=e.target.closest("[data-nlrm]");if(r&&confirm("حذف هذا الإيميل؟")){try{const x=await sb.rpc("remove_newsletter",{p_email:r.dataset.nlrm});if(x.error)throw x.error;loadNl()}catch(_){toast("تعذّر الحذف")}}
+});
 S.lang="ar";try{localStorage.removeItem("dmclang")}catch(_){}
 
 render();
