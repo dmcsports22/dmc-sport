@@ -2027,11 +2027,11 @@ function newsAbout0(names){
 function newsPanel(list,label){
   if(!list.length)return "";
   const fd=d=>{try{return new Date(d).toLocaleDateString("ar-MA",{day:"numeric",month:"long",year:"numeric"})}catch(_){return ""}};
-  return `<div class="panel"><h2>📰 أخبار ${esc(label)} (${list.length})</h2>${list.slice(0,10).map(n=>{const im=n.image&&String(n.image).startsWith("data:image/");return `<div data-pnw="${esc(n.id)}" role="button" tabindex="0" style="display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line,#e5e5e5);cursor:pointer">${im?`<img src="${esc(n.image)}" alt="" width="64" height="64" style="width:64px;height:64px;object-fit:cover;border-radius:10px;flex:none">`:`<div style="width:64px;height:64px;border-radius:10px;background:linear-gradient(160deg,#16301a,#3f6a1d);flex:none"></div>`}<div style="min-width:0"><b style="display:block;line-height:1.35">${esc(n.title)}</b><span class="muted" style="font-size:13px">${fd(n.created_at)}</span></div></div>`}).join("")}</div>`;
+  return `<div class="panel"><h2>📰 آخر الأخبار عن ${esc(label)}</h2>${list.slice(0,5).map(n=>{const im=n.image&&String(n.image).startsWith("data:image/");return `<div data-pnw="${esc(n.id)}" role="button" tabindex="0" style="display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line,#e5e5e5);cursor:pointer">${im?`<img src="${esc(n.image)}" alt="" width="64" height="64" style="width:64px;height:64px;object-fit:cover;border-radius:10px;flex:none">`:`<div style="width:64px;height:64px;border-radius:10px;background:linear-gradient(160deg,#16301a,#3f6a1d);flex:none"></div>`}<div style="min-width:0"><b style="display:block;line-height:1.35">${esc(n.title)}</b><span class="muted" style="font-size:13px">${fd(n.created_at)}</span></div></div>`}).join("")}</div>`;
 }
 document.addEventListener("click",e=>{
   const b=e.target.closest&&e.target.closest("[data-pnw]");if(!b)return;
-  S.tab="news";S.nwOpen=b.dataset.pnw;S.pl=null;S.club=null;render();scrollTo(0,0);
+  S.tab="news";S.nwOpen=b.dataset.pnw;S.pl=null;S.club=null;S.cp=null;S.xt=null;render();scrollTo(0,0);
 });
 const statTile=(v,l)=>`<div style="background:var(--soft,#f3f3ee);border-radius:14px;padding:12px 6px;text-align:center"><div style="font-size:24px;font-weight:800;line-height:1.1">${v}</div><div class="muted" style="font-size:13px;margin-top:2px">${l}</div></div>`;
 function logoImg(n,sz){const u=n&&tLogoU(n);return u?`<img src="${esc(u)}" alt="" width="${sz}" height="${sz}" style="width:${sz}px;height:${sz}px;object-fit:contain;border-radius:50%;background:#fff;vertical-align:middle">`:""}
@@ -2061,10 +2061,11 @@ function mapMatchesFromSeasons(p){return Object.values(p.seasons||{}).reduce((a,
   <table class="mini" style="margin:0 12px 12px;width:calc(100% - 24px)"><tr><td class="l muted">تاريخ الميلاد</td><td class="l">${p.birth?esc(p.birth)+(age?" ("+age+" سنة)":""):"غير مسجل"}</td></tr><tr><td class="l muted">الجنسية</td><td class="l">${p.nationality?flag(p.nationality)+" "+esc(p.nationality):"غير مسجلة"}</td></tr><tr><td class="l muted">الفريق</td><td class="l">${logoImg(club,20)} ${esc(club||"بلا فريق")}</td></tr></table>${photo?`<div style="padding:0 12px 12px">${photo.outerHTML}</div>`:""}</div>`;
   const back=root.querySelector("[data-back]");
   const tr=`<div class="panel"><h2>🔁 الانتقالات</h2>${hist.length?`<div>${hist.map(x=>`<div style="display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line,#e5e5e5)"><span class="muted" style="min-width:74px">${esc(sl(x.season||""))}</span><span>${logoImg(x.from,20)} ${esc(x.from||"-")}</span><span>←</span><span>${logoImg(x.to,20)} <b>${esc(x.to||"-")}</b></span></div>`).join("")}</div>`:`<span class="muted">لا انتقالات مسجلة.</span>`}</div>`;
-  const ne=newsPanel(newsAbout([p.nameAr,p.name,p.nameLat]),"عن "+(p.nameAr||p.name));
-  const tmp=document.createElement("div");tmp.innerHTML=hero+tr+ne;
+  const ne=newsPanel(newsAbout([p.nameAr,p.name,p.nameLat]),(p.nameAr||p.name));
+  const tmp=document.createElement("div");tmp.innerHTML=hero+tr;
   const ref=back?back.nextSibling:root.firstChild;
   [...tmp.childNodes].forEach(n=>root.insertBefore(n,ref));
+  {const t2=document.createElement("div");t2.innerHTML=ne;[...t2.childNodes].forEach(n=>root.appendChild(n))}
   const out=document.createElement("div");out.appendChild(root.cloneNode(true));return out.innerHTML;
 }}
 {const _vc=vClub;vClub=function(){
@@ -2076,9 +2077,10 @@ function mapMatchesFromSeasons(p){return Object.values(p.seasons||{}).reduce((a,
   let st="";
   if(cur){const g=k=>num(cur[k]);st=`<div class="panel"><h2>📊 موسم ${esc(sl(cur.season))}</h2><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">${statTile(num(cur.pts??cur.points),"نقاط")}${statTile(g("p")||g("pld")||g("mj")||g("played")||"-","مباريات")}${statTile(g("gf")||g("bp")||"-","أهداف له")}${statTile(g("ga")||g("bc")||"-","أهداف عليه")}</div></div>`}
   const ne=newsPanel(newsAbout([c.name,c.nameLat],"w"),"فريق "+c.name);
-  const tmp=document.createElement("div");tmp.innerHTML=st+ne;
+  const tmp=document.createElement("div");tmp.innerHTML=st;
   const ref=first?first.nextSibling:null;
   [...tmp.childNodes].forEach(n=>root.insertBefore(n,ref));
+  {const t2=document.createElement("div");t2.innerHTML=ne;[...t2.childNodes].forEach(n=>root.appendChild(n))}
   const out=document.createElement("div");out.appendChild(root.cloneNode(true));return out.innerHTML;
 }}
 /* إضافة لاعبة جديدة من أي مكان (للمدير) */
@@ -2451,6 +2453,9 @@ document.addEventListener("submit",async e=>{
   }catch(_){}
 });
 {const _r=render;render=function(){_r();try{const l=$("#dl-clubs");if(l&&S.clubinfo){const have=new Set([...l.querySelectorAll("option")].map(o=>o.value));let add="";S.clubinfo.filter(c=>c.ext).forEach(c=>{const n=c.ar||c.key;if(n&&!have.has(n))add+=`<option value="${esc(n)}">`});if(add)l.insertAdjacentHTML("beforeend",add)}}catch(_){}}}
+
+/* أخبار المدرب في أسفل البروفيل */
+{const _cp=coachProfile;coachProfile=function(){let h=_cp();try{const n=S.cp;if(n)h+=newsPanel(newsAbout([n]),n)}catch(_){}return h}}
 S.lang="ar";try{localStorage.removeItem("dmclang")}catch(_){}
 
 render();
