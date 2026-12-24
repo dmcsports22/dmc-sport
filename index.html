@@ -994,7 +994,7 @@ function admUI(){
   const el=$("#adm");if(!el)return;
   if(S.user){
     const lbl=S.admin?"المدير":S.role==="contributor"?"مساهم":PREMIUM_ON&&S.prem?("عضو مميز ⭐"+(S.premUntil?" حتى "+fdate(S.premUntil):"")):"عضو";
-    el.innerHTML=`<div class="admbox">✓ ${esc(lbl)} <span class="muted" style="font-weight:500;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" dir="ltr">${esc(S.user.email||"")}</span>${PREMIUM_ON&&!S.admin&&!S.prem?` <button class="btn" data-a="upsell">⭐ اشترك</button>`:""} <button class="btn ghost" id="adm-out">خروج</button> <span id="adm-msg"></span></div>`;
+    el.innerHTML=`<div class="admbox">✓ ${esc(lbl)} <span class="muted" style="font-weight:500;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" dir="ltr">${esc(S.user.email||"")}</span>${PREMIUM_ON&&!S.admin&&!S.prem?` <button class="btn" data-a="upsell">⭐ اشترك</button>`:""} ${S.admin?` <button class="btn" id="adm-bak">💾 نسخة احتياطية</button>`:""} <button class="btn ghost" id="adm-out">خروج</button> <span id="adm-msg"></span></div>`;
   }else if(S.admOpen){
     el.innerHTML=`<form class="admbox" id="adm-form"><div style="width:100%"><button type="button" class="btn ${S.admMode==="in"?"":"ghost"}" data-m="in">دخول</button> <button type="button" class="btn ${S.admMode==="up"?"":"ghost"}" data-m="up">حساب جديد</button></div><input type="email" id="adm-e" placeholder="الإيميل" autocomplete="username" required><input type="password" id="adm-p" placeholder="كلمة السر (6 أحرف على الأقل)" minlength="6" autocomplete="${S.admMode==="in"?"current-password":"new-password"}" required><button class="btn" type="submit">${S.admMode==="in"?"دخول":"إنشاء الحساب"}</button> <button class="btn ghost" type="button" id="adm-x">إلغاء</button></form>`;
   }else el.innerHTML=`<button class="btn ghost admbtn" id="adm-open" aria-label="دخول">🔐</button>`;
@@ -2629,6 +2629,53 @@ document.addEventListener("submit",async e=>{
       if(S.players.some(p=>p.id===id))await w(()=>S.db.doc("players/"+id).update(info));else await w(()=>S.db.doc("players/"+id).set({name,nameAr:name,nationality:(((S.clubinfo||[]).find(x=>x.ext&&(x.ar===club||x.key===club))||{}).nat?club:""),seasons:{},...info}));
       toast("أُضيفت اللاعبة ✓");f.reset()}
   }catch(_){toast("تعذّر الحفظ")}
+});
+
+/* ============ نسخة احتياطية دائمة (للمدير) + استرجاع من ملف ============ */
+async function bakFetchAll(){
+  const out=[];let from=0;const step=1000;
+  for(;;){
+    const r=await sb.from("docs").select("collection,id,data").order("collection").order("id").range(from,from+step-1);
+    if(r.error)throw r.error;out.push(...r.data);if(r.data.length<step)break;from+=step;
+  }
+  return out;
+}
+document.addEventListener("click",async e=>{
+  const b=e.target.closest&&e.target.closest("#adm-bak");if(!b||!S.admin)return;
+  b.disabled=true;const old=b.textContent;b.textContent="جاري التحضير…";
+  try{
+    const docs=await bakFetchAll();
+    const by={};docs.forEach(d=>by[d.collection]=(by[d.collection]||0)+1);
+    const payload=JSON.stringify({app:"dmcsport",version:1,exportedAt:new Date().toISOString(),counts:by,docs});
+    const blob=new Blob([payload],{type:"application/json"});
+    const a=document.createElement("a");const d=new Date();const pad=n=>String(n).padStart(2,"0");
+    a.href=URL.createObjectURL(blob);a.download=`dmcsport-backup-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.json`;
+    document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
+    toast(`تم تحميل النسخة ✓ (${docs.length} سجل)`);
+  }catch(err){toast("تعذّر إنشاء النسخة")}
+  b.disabled=false;b.textContent=old;
+});
+/* استرجاع: زر في لوحة الإدارة */
+{const _va=vAdm;vAdm=function(){const h=_va();if(!S.admin)return h;
+  return h+`<div class="panel"><h2>💾 النسخ الاحتياطي</h2><p class="muted" style="margin:0 0 8px">حمّل نسخة كاملة من البيانات متى شئت من الزر 💾 فالشريط السفلي. الاسترجاع كيعوّض فقط السجلات الموجودة فالملف، وما كيمسح والو.</p><label class="lab">استرجاع من ملف نسخة<input type="file" accept="application/json,.json" id="bak-file"></label><div id="bak-info" class="muted" style="margin-top:6px"></div></div>`}}
+document.addEventListener("change",async e=>{
+  const t=e.target;if(!t||t.id!=="bak-file"||!S.admin)return;const f=t.files&&t.files[0];if(!f)return;
+  const info=document.getElementById("bak-info");
+  try{
+    const j=JSON.parse(await f.text());if(j.app!=="dmcsport"||!Array.isArray(j.docs))throw 0;
+    const msg="سيتم استرجاع "+j.docs.length+" سجل من نسخة بتاريخ "+String(j.exportedAt||"").slice(0,16).replace("T"," ")+". هذا يعوّض السجلات الحالية الموجودة فالملف. هل تريد المتابعة؟";
+    if(!confirm(msg)){t.value="";return}
+    let ok=0,bad=0;
+    for(let i=0;i<j.docs.length;i+=200){
+      const chunk=j.docs.slice(i,i+200).map(d=>({collection:d.collection,id:d.id,data:d.data,updated_at:new Date().toISOString()}));
+      const r=await sb.from("docs").upsert(chunk,{onConflict:"collection,id"});
+      if(r.error){bad+=chunk.length}else ok+=chunk.length;
+      if(info)info.textContent=`جاري الاسترجاع… ${ok+bad}/${j.docs.length}`;
+    }
+    if(info)info.textContent=bad?`تم ${ok} وفشل ${bad}`:`✓ تم استرجاع ${ok} سجل. أعد فتح الموقع.`;
+    toast(bad?"الاسترجاع جزئي":"تم الاسترجاع ✓");
+  }catch(err){if(info)info.textContent="ملف غير صالح";}
+  t.value="";
 });
 S.lang="ar";try{localStorage.removeItem("dmclang")}catch(_){}
 
