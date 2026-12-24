@@ -2252,6 +2252,86 @@ function ntFilter(){
   document.querySelectorAll("[data-ntrow]").forEach(r=>{const hid=(hideIn&&r.dataset.ntin)||(t&&!_nm(r.dataset.ntrow).includes(t));r.style.display=hid?"none":""});
 }
 document.addEventListener("input",e=>{if(e.target&&e.target.id==="ntp-q")ntFilter()});
+
+/* ================= تشكيلة بالمخطط (مثل Sofascore): إضافة بـ + وخطط وأرقام القميص ================= */
+const FORMS=["4-3-3","4-4-2","4-2-3-1","3-5-2","3-4-3","4-1-4-1","4-5-1","5-3-2","5-4-1","4-4-1-1","3-4-1-2"];
+const findPl=n=>{const k=_nm(n);return S.P.find(p=>_nm(p.name)===k||_nm(p.nameAr)===k)};
+const plLabel=n=>{const p=findPl(n);return p&&p.nameAr?p.nameAr:n};
+const plNum=n=>{const p=findPl(n);return p&&p.num?String(p.num):""};
+const rowsOf=f=>{const a=String(f||"").split("-").map(Number).filter(x=>x>0);return a.length&&a.reduce((s,x)=>s+x,0)===10?[1,...a]:null};
+function pitchHTML(x,f,color){
+  const rows=rowsOf(f);
+  if(!rows||x.length!==11)return `<ol style="margin:4px 0;padding-inline-start:20px">${x.map(n=>`<li>${plNum(n)?`<b>${esc(plNum(n))}</b> `:""}${esc(plLabel(n))}</li>`).join("")}</ol>`;
+  let i=0;
+  const pl=n=>`<div style="flex:1;min-width:0;text-align:center"><div style="width:38px;height:38px;border-radius:50%;background:${color};color:#fff;border:2px solid #fff;display:grid;place-items:center;font-weight:800;font-size:15px;margin:0 auto">${esc(plNum(n)||"")}</div><div style="color:#fff;font-size:12px;line-height:1.2;margin-top:2px;text-shadow:0 1px 2px #000;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(plLabel(n))}</div></div>`;
+  return `<div style="background:linear-gradient(#3f7d4e,#356b42);border-radius:12px;padding:10px 4px;display:flex;flex-direction:column;gap:16px;border:2px solid #2c5a38">${rows.map(c=>`<div style="display:flex;gap:2px">${Array.from({length:c},()=>pl(x[i++])).join("")}</div>`).join("")}</div>`;
+}
+luHTML=function(m){
+  const L=k=>Array.isArray(m[k])?m[k].filter(Boolean):[];
+  const xh=L("xh"),xa=L("xa"),bh=L("bh"),ba=L("ba");
+  if(!xh.length&&!xa.length&&!bh.length&&!ba.length)return "";
+  const team=(t,x,b,f,c)=>(x.length||b.length)?`<div style="margin-top:10px"><div style="display:flex;justify-content:space-between;align-items:center"><b>${esc(t)}</b>${f?`<span class="muted" dir="ltr">${esc(f)}</span>`:""}</div>${x.length?pitchHTML(x,f,c):""}${b.length?`<div class="muted" style="margin:8px 0 2px;font-size:13px">الاحتياط</div><div>${b.map(n=>`<div style="padding:3px 0;border-top:1px solid var(--line,#e5e5e5)">${plNum(n)?`<b style="display:inline-block;min-width:26px">${esc(plNum(n))}</b>`:""}${esc(plLabel(n))}</div>`).join("")}</div>`:""}</div>`:"";
+  return `<details class="lu" style="margin:8px 0"><summary style="cursor:pointer;text-align:center;font-weight:700;color:var(--accent)">التشكيلة</summary>${team(m.home,xh,bh,m.fh,"#16301a")}${team(m.away,xa,ba,m.fa,"#8a1c1c")}</details>`;
+};
+/* ---- المحرر ---- */
+function luSt(){return S.lu}
+function luOpen2(k,id){
+  const m=(k==="m"?S.matches:S.cmatches).find(x=>x.id===id);if(!m||!S.admin)return;
+  const A=a=>Array.isArray(a)?a.slice():[];
+  S.lu={k,id,tab:"h",mode:"x",q:"",h:{n:m.home,x:A(m.xh),b:A(m.bh),f:m.fh||"4-3-3"},a:{n:m.away,x:A(m.xa),b:A(m.ba),f:m.fa||"4-3-3"}};
+  luDraw();
+}
+function luDraw(){
+  const s=S.lu;if(!s)return;let ov=document.getElementById("lu-ov");const keep=ov?ov.scrollTop:0;
+  if(!ov){ov=document.createElement("div");ov.id="lu-ov";ov.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;overflow:auto;padding:12px";document.body.appendChild(ov)}
+  const T=s[s.tab],sel=new Set([...T.x,...T.b].map(_nm));
+  const ro=S.P.filter(p=>inClub(p,T.n)).sort((a,b)=>String(a.nameAr||a.name).localeCompare(String(b.nameAr||b.name),"ar"));
+  const q=_nm(s.q);
+  const avail=ro.filter(p=>!sel.has(_nm(p.name))&&!sel.has(_nm(p.nameAr))&&(!q||_nm((p.nameAr||"")+" "+p.name).includes(q)));
+  const rows=rowsOf(T.f)||[];const lab=i=>{if(!rows.length)return"";let a=0;for(let r=0;r<rows.length;r++){a+=rows[r];if(i<a)return r===0?"حارسة":r===1?"دفاع":r===rows.length-1?"هجوم":"وسط"}return""};
+  const item=(n,k,i,showLab)=>`<div style="display:flex;align-items:center;gap:6px;padding:5px 0;border-top:1px solid var(--line,#e5e5e5)"><span style="min-width:28px;font-weight:800">${esc(plNum(n))}</span><span style="flex:1;min-width:0">${esc(plLabel(n))}${showLab?` <span class="muted" style="font-size:12px">${lab(i)}</span>`:""}</span>${showLab?`<button type="button" class="btn ghost" data-luu="${k}|${i}" style="padding:2px 8px">↑</button><button type="button" class="btn ghost" data-lud="${k}|${i}" style="padding:2px 8px">↓</button>`:""}<button type="button" class="btn ghost" data-lurm="${k}|${i}" style="padding:2px 8px">✕</button></div>`;
+  ov.innerHTML=`<div style="max-width:560px;margin:0 auto;background:var(--bg,#fff);border-radius:14px;padding:12px"><h2 style="margin:0">التشكيلة</h2><p class="muted" style="margin:2px 0 8px;font-size:13px">يمكن إدخال تشكيلة فريق واحد فقط. اضغط + لإضافة لاعبة.</p>
+  <div style="display:flex;gap:6px;margin-bottom:8px"><button type="button" class="btn${s.tab==="h"?"":" ghost"}" data-lutab="h" style="flex:1">${esc(s.h.n)}</button><button type="button" class="btn${s.tab==="a"?"":" ghost"}" data-lutab="a" style="flex:1">${esc(s.a.n)}</button></div>
+  <label class="lab">الخطة<select data-luform="1">${FORMS.map(f=>`<option${f===T.f?" selected":""}>${f}</option>`).join("")}</select></label>
+  <div class="panel" style="margin:8px 0"><b>الأساسيون (${T.x.length}/11)</b>${T.x.length?T.x.map((n,i)=>item(n,"x",i,true)).join(""):`<div class="muted" style="font-size:13px">الأولى حارسة المرمى، ثم الدفاع، الوسط، الهجوم حسب الخطة.</div>`}</div>
+  <div class="panel" style="margin:8px 0"><b>الاحتياط (${T.b.length})</b>${T.b.length?T.b.map((n,i)=>item(n,"b",i,false)).join(""):`<div class="muted" style="font-size:13px">لا أحد بعد</div>`}</div>
+  <div class="panel" style="margin:8px 0;background:var(--soft,#f3f3ee)"><div style="display:flex;gap:6px;margin-bottom:8px"><button type="button" class="btn${s.mode==="x"?"":" ghost"}" data-lumode="x" style="flex:1">+ أساسية</button><button type="button" class="btn${s.mode==="b"?"":" ghost"}" data-lumode="b" style="flex:1">+ احتياط</button></div><input id="lu-q" type="search" placeholder="بحث عن لاعبة…" value="${esc(s.q)}" style="width:100%;margin-bottom:6px"><div style="max-height:280px;overflow:auto">${avail.map(p=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line,#e5e5e5)"><span style="min-width:28px;font-weight:800">${esc(p.num||"")}</span><span style="flex:1;min-width:0">${esc(p.nameAr||p.name)}</span><button type="button" class="btn" data-luplus="${esc(p.name)}" style="padding:4px 14px;font-size:20px;line-height:1">+</button></div>`).join("")||`<span class="muted">${ro.length?"كل اللاعبات أُضفن":"لا لاعبات مسجلات لهذا الفريق. اكتب الاسم أسفله."}</span>`}</div>
+  <div style="display:flex;gap:6px;margin-top:8px"><input id="lu-free" placeholder="اسم لاعبة غير موجودة…" style="flex:1;min-width:0"><button type="button" class="btn ghost" data-lufree="1">+ إضافة</button></div></div>
+  <div class="bar"><button type="button" class="btn" data-lusave="1">حفظ</button><button type="button" class="btn ghost" data-luclose2="1">إلغاء</button></div></div>`;
+  ov.scrollTop=keep;
+}
+luOpen=luOpen2;
+document.addEventListener("click",async e=>{
+  const s=S.lu;if(!s||!S.admin)return;const t=e.target.closest&&e.target.closest("[data-lutab],[data-lumode],[data-luplus],[data-lufree],[data-lurm],[data-luu],[data-lud],[data-lusave],[data-luclose2]");if(!t)return;
+  const T=s[s.tab];
+  if(t.dataset.lutab){s.tab=t.dataset.lutab;s.q="";luDraw();return}
+  if(t.dataset.lumode){s.mode=t.dataset.lumode;luDraw();return}
+  if(t.dataset.luplus!==undefined){const n=t.dataset.luplus;if(s.mode==="x"&&T.x.length>=11){toast("الأساسيون 11 كحد أقصى");return}T[s.mode].push(n);luDraw();return}
+  if(t.dataset.lufree){const i=document.getElementById("lu-free");const n=(i.value||"").trim();if(!n)return;if(s.mode==="x"&&T.x.length>=11){toast("الأساسيون 11 كحد أقصى");return}T[s.mode].push(n);luDraw();return}
+  const mv=(a,i,d)=>{const j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];luDraw()};
+  if(t.dataset.lurm){const [k,i]=t.dataset.lurm.split("|");T[k].splice(+i,1);luDraw();return}
+  if(t.dataset.luu){const [k,i]=t.dataset.luu.split("|");mv(T[k],+i,-1);return}
+  if(t.dataset.lud){const [k,i]=t.dataset.lud.split("|");mv(T[k],+i,1);return}
+  if(t.dataset.luclose2){S.lu=null;luClose();return}
+  if(t.dataset.lusave){
+    const patch={xh:s.h.x,bh:s.h.b,fh:s.h.f,xa:s.a.x,ba:s.a.b,fa:s.a.f};
+    try{await w(()=>S.db.doc((s.k==="m"?"matches/":"cmatches/")+s.id).update(patch));toast("تم حفظ التشكيلة ✓");S.lu=null;luClose()}catch(_){toast("تعذّر الحفظ")}
+  }
+});
+document.addEventListener("input",e=>{if(e.target&&e.target.id==="lu-q"&&S.lu){S.lu.q=e.target.value;const p=e.target.selectionStart;luDraw();const i=document.getElementById("lu-q");if(i){i.focus();try{i.setSelectionRange(p,p)}catch(_){}}}});
+document.addEventListener("change",e=>{if(e.target&&e.target.dataset&&e.target.dataset.luform&&S.lu){S.lu[S.lu.tab].f=e.target.value}});
+/* رقم القميص في بروفيل اللاعبة (للمدير) */
+document.addEventListener("change",async e=>{
+  const i=e.target;if(!i||!i.dataset||i.dataset.plnum===undefined||!S.admin)return;
+  const v=String(i.value||"").trim().slice(0,3);try{await w(()=>S.db.doc("players/"+i.dataset.plnum).update({num:v}));toast("تم حفظ الرقم ✓")}catch(_){}
+});
+{const _vp3=vPlayer;vPlayer=function(){
+  let h=_vp3();const p=S.P.find(x=>x.id===S.pl);if(!p)return h;
+  if(S.admin){const f=`<div class="panel"><label class="lab">رقم القميص<input data-plnum="${esc(p.id)}" type="number" min="0" max="99" value="${esc(p.num||"")}" style="max-width:120px"></label></div>`;
+    const t=document.createElement("template");t.innerHTML=h;const first=t.content.querySelectorAll(".panel")[0];if(first){first.insertAdjacentHTML("afterend",f);const d=document.createElement("div");d.appendChild(t.content.cloneNode(true));h=d.innerHTML}}
+  else if(p.num){h=h.replace('<h2 style="margin:10px 0 2px;color:#fff;font-size:24px">','<h2 style="margin:10px 0 2px;color:#fff;font-size:24px"><span style="opacity:.8">#'+esc(p.num)+'</span> ')}
+  return h;
+}}
 S.lang="ar";try{localStorage.removeItem("dmclang")}catch(_){}
 
 render();
