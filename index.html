@@ -380,7 +380,7 @@ function vNT0(){
   const msY=cur==="all"?ms:ms.filter(m=>yr(m)===cur);
   {let w=0,d=0,l=0,g=0,c=0;msY.forEach(m=>{const a=num(m.gf),b=num(m.ga);g+=a;c+=b;a>b?w++:a<b?l++:d++});
   h+=`<div class="chips" style="margin:10px 0">${["all",...ys].map(y=>`<button type="button" class="chip${cur===y?" on":""}" data-nty="${y}"${cur===y?' style="background:var(--accent);color:var(--accent-ink)"':""}>${y==="all"?"الكل":y} <small>(${y==="all"?ms.length:ms.filter(m=>yr(m)===y).length})</small></button>`).join("")}</div><p class="muted" style="margin:0 0 8px">${cur==="all"?"كل السنوات":"سنة "+cur}: ${msY.length} مباراة · ${w} فوز · ${d} تعادل · ${l} خسارة · الأهداف ${g}-${c}</p>`;}
-  h+=(msY.length?"":`<div class="empty">لا مباريات في هذه السنة.</div>`)+msY.map(m=>`<div class="match"><div class="score"><div class="t">${fl("المغرب")}المغرب</div><div class="r">${num(m.gf)} - ${num(m.ga)}</div><div class="t">${fl(m.opp)}${esc(m.opp)}</div></div><div class="sc"><div>${esc(m.date||"")} · ${esc(m.comp||"")} · ${VEN[m.venue]||""}</div><div>${m.coach?`المدرب: ${esc(m.coach)}`:""}</div></div><div class="muted" style="margin-top:6px;font-size:14px">${(m.xi||m.played||[]).length?(ntPitchH(m)||`الأساسيات: ${esc((m.xi||m.played||[]).map(pname).join("، "))}`):"لا توجد تشكيلة بعد"}${(m.subs||[]).length?`<br>التغييرات: ${esc((m.subs||[]).map(x=>pname(x.in)+(x.min?" ("+x.min+"')":"")+" ← "+pname(x.out)).join("، "))}`:""}${(m.bench||[]).length?`<br>الاحتياط: ${esc((m.bench||[]).map(pname).join("، "))}`:""}${(m.scorers||[]).length?`<br>الأهداف: ${esc((m.scorers||[]).map(x=>pname(x)+(x.min?" "+x.min+"'":"")+(x.type==="pen"?" (ص)":x.type==="og"?" (ع.م)":"")+(x.ast&&x.ast.p?" ← "+pname(x.ast):"")).join("، "))}`:""}</div><button class="btn ghost" data-ntedit="${esc(m.id)}" style="margin-top:8px">تعديل</button></div>`).join("");
+  h+=(msY.length?"":`<div class="empty">لا مباريات في هذه السنة.</div>`)+msY.map(m=>`<div class="match"><div class="score"><div class="t">${fl("المغرب")}المغرب</div><div class="r">${num(m.gf)} - ${num(m.ga)}</div><div class="t">${fl(m.opp)}${esc(m.opp)}</div></div><div class="sc"><div>${esc(m.date||"")} · ${esc(m.comp||"")} · ${VEN[m.venue]||""}</div><div>${m.coach?`المدرب: ${esc(m.coach)}`:""}</div></div><div class="muted" style="margin-top:6px;font-size:14px">${(m.xi||m.played||[]).length?(ntPitchH(m)||`الأساسيات: ${esc((m.xi||m.played||[]).map(pname).join("، "))}`):"لا توجد تشكيلة بعد"}${ntListsH(m)}</div><button class="btn ghost" data-ntedit="${esc(m.id)}" style="margin-top:8px">تعديل</button></div>`).join("");
   const pl=S.P.filter(p=>p.ntCaps>0||p.ntMin>0||p.ntGoals>0).sort((a,b)=>b.ntCaps-a.ntCaps||b.ntMin-a.ntMin||b.ntGoals-a.ntGoals).slice(0,250);
   const co=ntCoachRows(),CP=ntCoachPl();
   h+=`<h2 class="sec" style="margin-top:18px">ترتيب اللاعبات حسب عدد المباريات</h2>`;
@@ -2249,7 +2249,7 @@ document.addEventListener("click",e=>{
   const setMode=k=>{S.ntMode=k;document.querySelectorAll("[data-ntmode]").forEach(x=>x.classList.toggle("ghost",x.dataset.ntmode!==k));ntFilter()};
   if(mode==="xi"||mode==="bench"){
     if(S.ntd.xi.some(x=>x.pid===p.id)||S.ntd.bench.some(x=>x.pid===p.id)){toast("مضافة مسبقا");return}
-    if(mode==="xi"){ntEnsureSlots(S.ntd);let sl=S.ntPick;if(sl==null){const used=new Set(S.ntd.xi.map(x=>x.s));sl=0;while(used.has(sl)&&sl<11)sl++;if(sl>=11){toast("الأساسيون 11 كحد أقصى");return}}if(!ntSetSlot(sl,nm))return;S.ntPick=null}else S.ntd[mode].push(ntpick(nm));const y=scrollY;const q=(document.getElementById("ntp-q")||{}).value||"";render();scrollTo(0,y);
+    if(mode==="xi"){ntEnsureSlots(S.ntd);let sl=S.ntPick;if(sl==null){const used=new Set(S.ntd.xi.map(x=>x.s));sl=ntRememberSlot(p.id,p.pos,S.ntd.form||"4-3-3",used,S.ntd.id);if(sl==null){sl=0;while(used.has(sl)&&sl<11)sl++}if(sl>=11){toast("الأساسيون 11 كحد أقصى");return}}if(!ntSetSlot(sl,nm))return;S.ntPick=null}else S.ntd[mode].push(ntpick(nm));const y=scrollY;const q=(document.getElementById("ntp-q")||{}).value||"";render();scrollTo(0,y);
     const qi=document.getElementById("ntp-q");if(qi&&q){qi.value=q;qi.dispatchEvent(new Event("input"))}
     toast("أُضيفت: "+(p.nameAr||nm));return}
   if(mode==="subin"){setIn('[data-ntsub="in"]',nm);setMode("subout");toast("دخلت: "+(p.nameAr||nm)+". اختر الخارجة");return}
@@ -2311,7 +2311,7 @@ function slotsOf(m,xk,sk,ck,fk){
 function slotsPitchHTML(slots,f,color,sm,ed,pick){
   const rows=rowsOf(f)||[1,4,3,3];let i=0;const D=sm?30:44;
   const cell=k=>{const n=slots[k];
-    if(n)return `<div ${ed?`data-slot="${k}"`:""} style="flex:1;min-width:0;text-align:center;${ed?"cursor:pointer":""}"><div style="width:${D}px;height:${D}px;border-radius:50%;background:${color};color:#fff;border:${pick===k?"3px solid #ffd54f":"2px solid #fff"};display:grid;place-items:center;font-weight:800;font-size:${sm?12:16}px;margin:0 auto">${esc(plNum(n)||"")}</div><div style="color:#fff;font-size:${sm?10:12}px;line-height:1.2;margin-top:2px;text-shadow:0 1px 2px #000;word-break:break-word;white-space:normal">${esc(plLabel(n))}</div></div>`;
+    if(n)return `<div ${ed?`data-slot="${k}"`:""} style="flex:1;min-width:0;text-align:center;${ed?"cursor:pointer":""}"><div style="width:${D}px;height:${D}px;border-radius:50%;background:${color};color:#fff;border:${pick===k?"3px solid #ffd54f":"2px solid #fff"};display:grid;place-items:center;font-weight:800;font-size:${sm?12:16}px;margin:0 auto">${esc(plNum(n)||"")}</div><div style="color:#fff;font-size:${sm?10:12}px;line-height:1.2;margin-top:2px;text-shadow:0 1px 2px #000;word-break:break-word;white-space:normal">${esc(plLabel(n))}${(typeof _pdeco!=="undefined"&&_pdeco&&_pdeco[n])||""}</div></div>`;
     return `<div ${ed?`data-slot="${k}"`:""} style="flex:1;min-width:0;text-align:center;${ed?"cursor:pointer":"opacity:.35"}"><div style="width:${D}px;height:${D}px;border-radius:50%;border:2px dashed ${pick===k?"#ffd54f":"rgba(255,255,255,.8)"};color:#fff;display:grid;place-items:center;font-size:${sm?18:26}px;font-weight:700;margin:0 auto">${ed?"+":""}</div></div>`};
   return `<div style="background:linear-gradient(#3f7d4e,#356b42);border-radius:12px;padding:10px 2px;display:flex;flex-direction:column;gap:${sm?14:22}px;border:2px solid #2c5a38">${rows.map(c=>`<div style="display:flex;gap:2px">${Array.from({length:c},()=>cell(i++)).join("")}</div>`).join("")}</div>`;
 }
@@ -2378,12 +2378,19 @@ document.addEventListener("change",async e=>{
 }}
 
 /* ---- تشكيلة المنتخب بالملعب والخطة ---- */
+var _pdeco=null;
+function ntDeco(m){
+  const D={},g=(pid,name)=>{const key=pid||rid(name);return D[key]??={g:0,pen:0,a:0,off:null}};
+  (m.scorers||[]).forEach(s=>{if(!s.p)return;if(s.t==="og"||s.type==="og")return;const d=g(s.pid,s.p);if(s.t==="pen"||s.type==="pen")d.pen++;else d.g++;if(s.ast&&s.ast.p){g(s.ast.pid,s.ast.p).a++}});
+  (m.subs||[]).forEach(x=>{if(x.out&&x.out.p){g(x.out.pid,x.out.p).off=x.min||"؟"}});
+  return D}
 function ntPitchH(m){
   const x=(m.xi||[]);if(!x.length)return "";
   const sl=Array(11).fill("");let k=0;const used=new Set(x.filter(y=>y.s!=null).map(y=>y.s));
-  x.forEach(y=>{let s=y.s;if(s==null){while(used.has(k))k++;s=k;used.add(k)}if(s<11)sl[s]=pname(y)});
-  const f=m.form||"4-3-3";
-  return `<div style="margin:8px 0 4px"><span class="muted" dir="ltr">${esc(f)}</span>${slotsPitchHTML(sl,f,"#b71c1c",false,false,null)}</div>`;
+  const D=ntDeco(m);const deco={};
+  x.forEach(y=>{let s=y.s;if(s==null){while(used.has(k))k++;s=k;used.add(k)}if(s<11){sl[s]=pname(y);const d=D[y.pid||rid(y.p)];if(d){let h="";for(let i=0;i<d.g;i++)h+="⚽";for(let i=0;i<d.pen;i++)h+="🎯";for(let i=0;i<d.a;i++)h+="🅰️";if(d.off!=null)h+=`<span style="color:#ffcdd2;font-weight:700"> 🔻${esc(d.off)}'</span>`;if(h)deco[sl[s]]=`<div style="font-size:11px;line-height:1.2">${h}</div>`}}});
+  const f=m.form||"4-3-3";_pdeco=deco;let ph="";try{ph=slotsPitchHTML(sl,f,"#b71c1c",false,false,null)}finally{_pdeco=null}
+  return `<div style="margin:8px 0 4px"><span class="muted" dir="ltr">${esc(f)}</span>${ph}</div>`;
 }
 {const _ne2=ntEditor;ntEditor=function(){
   const h=_ne2();const d=S.ntd;if(!d)return h;
@@ -2521,8 +2528,7 @@ VIRT.ntprof=()=>{
   const T=pl.reduce((r,m)=>{const g=num(m.gf),h=num(m.ga);r.p++;r.gf+=g;r.ga+=h;g>h?r.w++:g===h?r.d++:r.l++;return r},{p:0,w:0,d:0,l:0,gf:0,ga:0});
   const last=all.find(m=>(m.xi||[]).length);
   const lm=last?`<div class="panel"><h2>📋 آخر تشكيلة حضرت</h2><p class="muted" style="margin:0">ضد ${esc(last.opp||"")} · ${esc(last.date)}${last.gf!==""&&last.gf!=null?` · ${num(last.gf)}-${num(last.ga)}`:""}</p>${ntPitchH(last)}
-    ${(last.bench||[]).length?`<h3 style="margin:10px 0 4px">الاحتياط</h3><div style="display:flex;flex-wrap:wrap;gap:6px">${last.bench.map(x=>`<span class="chip">${esc(pname(x))}</span>`).join("")}</div>`:""}
-    ${(last.subs||[]).length?`<h3 style="margin:10px 0 4px">التغييرات</h3>${last.subs.map(s=>`<div style="padding:3px 0">🔁 <span>${esc(s.in||s.pin||"")}</span> <span class="muted">بدل</span> <span>${esc(s.out||s.pout||"")}</span>${s.min?` <span class="muted">(${esc(s.min)}')</span>`:""}</div>`).join("")}`:""}
+    ${ntListsH(last)}
     ${last.coach?`<div style="margin-top:10px" class="muted">المدرب: <b><span>${esc(last.coach)}</span></b></div>`:""}</div>`
     :`<div class="panel"><h2>📋 آخر تشكيلة حضرت</h2><p class="muted" style="margin:0">لم تُدخل تشكيلة بعد.</p></div>`;
   const rec=pl.slice(0,5).map(m=>{const g=num(m.gf),h=num(m.ga);return `<div style="display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid var(--line,#e5e5e5)"><span>${esc(m.opp||"")}</span><b style="color:${g>h?"#2e7d32":g<h?"#c62828":"inherit"}">${g} - ${h}</b></div>`}).join("");
@@ -2677,6 +2683,30 @@ document.addEventListener("change",async e=>{
   }catch(err){if(info)info.textContent="ملف غير صالح";}
   t.value="";
 });
+
+/* قوائم التغييرات والاحتياط والأهداف: عمودية */
+function ntListsH(m){
+  const row=(h)=>`<div style="padding:5px 0;border-top:1px solid var(--line,#0001);line-height:1.5">${h}</div>`;
+  const tt=(t)=>`<div style="font-weight:700;margin:10px 0 2px">${t}</div>`;
+  let h="";
+  if((m.subs||[]).length)h+=tt("🔁 التغييرات")+m.subs.map(x=>row(`<span style="color:#c62828">🔻 ${esc(pname(x.out))}</span> <span class="muted">➜</span> <span style="color:#2e7d32">🔺 ${esc(pname(x.in))}</span>${x.min?` <b>${esc(x.min)}'</b>`:""}`)).join("");
+  if((m.bench||[]).length)h+=tt("🪑 الاحتياط")+m.bench.map(x=>{const n=plNum(pname(x));return row(`${n?`<b style="display:inline-block;min-width:26px">${esc(n)}</b>`:""}${esc(pname(x))}`)}).join("");
+  if((m.scorers||[]).length)h+=tt("⚽ الأهداف")+m.scorers.map(x=>{const t=x.t||x.type;return row(`${t==="pen"?"🎯":t==="og"?"🔴":"⚽"} ${esc(pname(x))}${x.min?` <b>${esc(x.min)}'</b>`:""}${t==="pen"?` <span class="muted">(ضربة جزاء)</span>`:t==="og"?` <span class="muted">(في مرماها)</span>`:""}${x.ast&&x.ast.p?` <span class="muted">· 🅰️ ${esc(pname(x.ast))}</span>`:""}`)}).join("");
+  return h?`<div style="font-size:14px;margin-top:6px">${h}</div>`:"";
+}
+
+/* تذكّر مركز اللاعبة: آخر مركز لعبته فالمباريات السابقة (ما لم تغيّره يدويا) */
+function ntRememberSlot(pid,pos,form,used,curId){
+  const info=(f,s)=>{const rr=rowsOf(f)||[1,4,3,3];let a=0;for(let r=0;r<rr.length;r++){a+=rr[r];if(s<a){const i=s-(a-rr[r]);return {c:r===0?"g":r===1?"d":r===rr.length-1?"a":"m",rel:rr[r]>1?i/(rr[r]-1):.5}}}return null};
+  let want=null;
+  const ms=(S.nt||[]).filter(m=>m.id!==curId&&m.date&&(m.xi||[]).some(x=>x.pid===pid&&x.s!=null&&x.s<11)).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  if(ms[0]){const x=ms[0].xi.find(x=>x.pid===pid);want=info(ms[0].form||"4-3-3",x.s)}
+  else{const q=String(pos||"");const c=/حارس/.test(q)?"g":/مداف/.test(q)?"d":/وسط/.test(q)?"m":/مهاج/.test(q)?"a":null;if(c)want={c,rel:.5}}
+  if(!want)return null;
+  let best=null,bd=9;
+  for(let k=0;k<11;k++){if(used.has(k))continue;const f=info(form,k);if(!f||f.c!==want.c)continue;const d=Math.abs(f.rel-want.rel);if(d<bd){bd=d;best=k}}
+  return best;
+}
 S.lang="ar";try{localStorage.removeItem("dmclang")}catch(_){}
 
 render();
