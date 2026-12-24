@@ -994,7 +994,7 @@ function admUI(){
   const el=$("#adm");if(!el)return;
   if(S.user){
     const lbl=S.admin?"المدير":S.role==="contributor"?"مساهم":PREMIUM_ON&&S.prem?("عضو مميز ⭐"+(S.premUntil?" حتى "+fdate(S.premUntil):"")):"عضو";
-    el.innerHTML=`<div class="admbox">✓ ${esc(lbl)} <span class="muted" style="font-weight:500;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" dir="ltr">${esc(S.user.email||"")}</span>${PREMIUM_ON&&!S.admin&&!S.prem?` <button class="btn" data-a="upsell">⭐ اشترك</button>`:""}${S.admin?` <button class="btn ghost" id="adm-imp">استيراد البيانات</button>`:""} <button class="btn ghost" id="adm-out">خروج</button> <span id="adm-msg"></span></div>`;
+    el.innerHTML=`<div class="admbox">✓ ${esc(lbl)} <span class="muted" style="font-weight:500;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" dir="ltr">${esc(S.user.email||"")}</span>${PREMIUM_ON&&!S.admin&&!S.prem?` <button class="btn" data-a="upsell">⭐ اشترك</button>`:""} <button class="btn ghost" id="adm-out">خروج</button> <span id="adm-msg"></span></div>`;
   }else if(S.admOpen){
     el.innerHTML=`<form class="admbox" id="adm-form"><div style="width:100%"><button type="button" class="btn ${S.admMode==="in"?"":"ghost"}" data-m="in">دخول</button> <button type="button" class="btn ${S.admMode==="up"?"":"ghost"}" data-m="up">حساب جديد</button></div><input type="email" id="adm-e" placeholder="الإيميل" autocomplete="username" required><input type="password" id="adm-p" placeholder="كلمة السر (6 أحرف على الأقل)" minlength="6" autocomplete="${S.admMode==="in"?"current-password":"new-password"}" required><button class="btn" type="submit">${S.admMode==="in"?"دخول":"إنشاء الحساب"}</button> <button class="btn ghost" type="button" id="adm-x">إلغاء</button></form>`;
   }else el.innerHTML=`<button class="btn ghost admbtn" id="adm-open" aria-label="دخول">🔐</button>`;
@@ -1005,7 +1005,7 @@ document.addEventListener("click",async e=>{
   else if(t.id==="adm-x"){S.admOpen=false;admUI()}
   else if(t.dataset.m){S.admMode=t.dataset.m;const e1=$("#adm-e")?.value||"";admUI();if($("#adm-e"))$("#adm-e").value=e1}
   else if(t.id==="adm-out"){await sb.auth.signOut()}
-  else if(t.id==="adm-imp"){
+  else if(t.id==="adm-imp"&&false){
     if(!t.dataset.sure){t.dataset.sure="1";t.textContent="تأكيد: غيعوّض البيانات";return}
     t.disabled=true;const msg=$("#adm-msg");
     try{
