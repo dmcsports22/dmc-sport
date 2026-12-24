@@ -2501,8 +2501,8 @@ document.addEventListener("click",e=>{
   const el=e.target.closest&&e.target.closest("[data-nm]");if(!el)return;
   {const inn=e.target.closest("a,button,input,select,textarea,[data-a],[data-pl],[data-club],[data-xtp]");if(inn&&inn!==el&&el.contains(inn))return}
   const i=el.dataset.nm.indexOf(":"),t=el.dataset.nm.slice(0,i),id=el.dataset.nm.slice(i+1);
-  S.pl=null;S.club=null;S.cp=null;S.xt=null;S.nte=null;
-  if(t==="p"){S.tab="equipes";S.pl=id}else if(t==="c"){S.tab="equipes";S.club=id}else if(t==="x"){S.tab="equipes";S.xt=id}else if(t==="n"){S.tab="ntprof"}else{S.tab="coachs";S.cp=id}
+  S.pl=null;S.club=null;S.cp=null;S.xt=null;S.nte=null;S.ct=null;
+  if(t==="p"){S.tab="equipes";S.pl=id}else if(t==="c"){S.tab="equipes";S.club=id}else if(t==="x"){S.tab="equipes";S.xt=id}else if(t==="n"){S.tab="ntprof"}else if(t==="k"){const j=id.indexOf("|");S.tab="comp";S.cm=id.slice(0,j);S.ct=id.slice(j+1)}else{S.tab="coachs";S.cp=id}
   render();scrollTo(0,0);
 });
 {const _r=render;render=function(){_r();try{linkNames()}catch(_){}}}
@@ -2568,6 +2568,41 @@ document.addEventListener("submit",async e=>{
   const n=f.dataset.clat,i=CI(n),lat=(new FormData(f).get("lat")||"").trim();
   try{await w(()=>S.db.doc("clubinfo/"+slug(n)).set({key:n,ar:i.ar||"",lat,logo:i.logo||""}));toast("تم الحفظ ✓")}catch(_){toast("تعذّر الحفظ")}
 });
+
+/* ============ بحث عام عن أي بروفيل ============ */
+function gsItems(){
+  const L=[];
+  (S.players||[]).forEach(p=>L.push({t:"p",id:p.id,l:p.nameAr||p.name,s:"لاعبة"+(p.club?" · "+p.club:""),k:[p.nameAr,p.name,p.nameLat]}));
+  const co=new Map();(S.CO||[]).forEach(c=>co.set(c.name,c.name));(S.nt||[]).forEach(m=>{if(m.coach)co.set(String(m.coach).trim(),String(m.coach).trim())});(S.coachinfo||[]).forEach(c=>{if(c.name)co.set(c.name,c.name)});
+  co.forEach(n=>{const ci=(S.coachinfo||[]).find(x=>x.id===slug(n))||{};L.push({t:"o",id:n,l:n,s:"مدرب",k:[n,ci.full,ci.lat]})});
+  (S.clubs||[]).forEach(c=>{const i=CI(c.name);L.push({t:"c",id:c.id,l:c.name,s:"فريق",k:[c.name,i.ar,i.lat,c.nameLat]})});
+  (S.clubinfo||[]).filter(c=>c.ext).forEach(c=>L.push({t:"x",id:c.id,l:c.ar||c.key,s:"فريق"+(c.country?" · "+c.country:""),k:[c.ar,c.key,c.lat,c.country]}));
+  const seen=new Set((S.clubs||[]).map(c=>_nm(c.name)));
+  (S.cteams||[]).forEach(t=>{const k=t.comp+"|"+_nm(t.name);if(seen.has(k))return;seen.add(k);const c=(S.comps||[]).find(x=>x.id===t.comp);L.push({t:"k",id:t.comp+"|"+t.name,l:t.name,s:"فريق"+(c?" · "+c.name.replace("الدوري المغربي للسيدات، ","").replace("الدوري المغربي ",""):""),k:[t.name,t.nameLat]})});
+  L.push({t:"n",id:"mar",l:"المغرب",s:"المنتخب",k:["المغرب","المنتخب المغربي","Morocco",ntLat()]});
+  return L;
+}
+function gsRun(q){
+  const box=document.getElementById("gs-res");if(!box)return;
+  const n=_nm(q||"").trim(),lq=String(q||"").toLowerCase().trim();
+  if(n.length<2&&lq.length<2){box.innerHTML="";box.style.display="none";return}
+  const hit=gsItems().filter(i=>i.k.some(x=>x&&(_nm(String(x)).includes(n)||String(x).toLowerCase().includes(lq)))).slice(0,15);
+  box.style.display="block";
+  box.innerHTML=hit.length?hit.map(i=>`<div data-nm="${i.t}:${esc(i.id)}" data-gs="1" role="button" style="padding:10px 12px;border-top:1px solid var(--line,#0001);cursor:pointer;display:flex;justify-content:space-between;gap:8px"><b>${esc(i.l)}</b><span class="muted" style="font-size:13px">${esc(i.s)}</span></div>`).join(""):`<div class="muted" style="padding:12px">لا نتائج</div>`;
+}
+function gsMount(){
+  if(document.getElementById("gsearch"))return;const v=document.getElementById("view");if(!v)return;
+  const d=document.createElement("div");d.id="gsearch";d.style.cssText="margin:8px 0;position:relative;z-index:5";
+  d.innerHTML=`<input id="gs-in" type="search" autocomplete="off" placeholder="🔎 ابحث عن لاعبة، مدرب، فريق…" style="width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--line,#ccc);font:inherit;box-sizing:border-box"><div id="gs-res" style="display:none;position:absolute;inset-inline:0;top:100%;background:#fff;border:1px solid var(--line,#ccc);border-radius:12px;max-height:60vh;overflow:auto;box-shadow:0 8px 24px #0002"></div>`;
+  v.insertAdjacentElement("beforebegin",d);
+}
+document.addEventListener("input",e=>{if(e.target&&e.target.id==="gs-in")gsRun(e.target.value)});
+document.addEventListener("click",e=>{
+  if(e.target.closest&&e.target.closest("[data-gs]")){const i=document.getElementById("gs-in");if(i)i.value="";const r=document.getElementById("gs-res");if(r){r.style.display="none"}return}
+  if(!e.target.closest||!e.target.closest("#gsearch")){const r=document.getElementById("gs-res");if(r)r.style.display="none"}
+},true);
+{const _r=render;render=function(){_r();try{gsMount()}catch(_){}}}
+setTimeout(()=>{try{gsMount()}catch(_){}},300);
 S.lang="ar";try{localStorage.removeItem("dmclang")}catch(_){}
 
 render();
