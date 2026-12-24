@@ -275,12 +275,12 @@ function coachProfile(){
   const age=ageOf(ci.birth);
   const last=[...rows].sort((a,b)=>(b.season||"").localeCompare(a.season||""))[0],cur=ci.club||(last&&last.club)||"",nr=ntCoachRows().find(x=>x.name===n);
   const ph=ci.photo&&String(ci.photo).startsWith("data:image/")?`<img src="${esc(ci.photo)}" alt="" width="96" height="96" style="border-radius:50%;object-fit:cover">`:`<div style="width:96px;height:96px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:34px">👤</div>`;
-  return `<button class="btn ghost" data-cpback="1">‹ كل المدربين</button><div class="panel"><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">${ph}<div><h2 style="margin:0">${esc(ci.full||n)}</h2>${ci.full&&ci.full!==n?`<div class="muted">${esc(n)}</div>`:""}<div style="margin-top:4px">${ci.nat?flag(ci.nat)+" "+(flag(ci.nat).includes("<span")?esc(ci.nat):""):"<span class=muted>الجنسية غير مسجلة</span>"}</div></div></div>
+  return `<button class="btn ghost" data-cpback="1">‹ كل المدربين</button><div class="panel"><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">${ph}<div><h2 style="margin:0">${esc(ci.full||n)}</h2>${ci.full&&ci.full!==n?`<div class="muted">${esc(n)}</div>`:""}${ci.lat?`<div class="muted" dir="ltr" style="text-align:right">${esc(ci.lat)}</div>`:""}<div style="margin-top:4px">${ci.nat?flag(ci.nat)+" "+(flag(ci.nat).includes("<span")?esc(ci.nat):""):"<span class=muted>الجنسية غير مسجلة</span>"}</div></div></div>
   <table class="mini" style="margin-top:10px"><tr><td class="l muted">تاريخ الميلاد</td><td class="l">${ci.birth?esc(ci.birth)+(age?" ("+age+" سنة)":""):"غير مسجل"}</td></tr><tr><td class="l muted">الفريق الحالي/الأخير</td><td class="l">${esc(cur||"غير مسجل")}</td></tr>${nr?`<tr><td class="l muted">مع المنتخب</td><td class="l">${nr.p} مباراة · ${nr.w} فوز · ${nr.d} تعادل · ${nr.l} خسارة</td></tr>`:""}</table>
   <label class="lab" style="margin-top:10px">الصورة<input type="file" accept="image/*" data-cphoto="${esc(slug(n))}"></label>
   <div class="cols"><div class="panel"><h2>${t.p}</h2><span class="muted">مباراة</span></div><div class="panel"><h2>${t.w}</h2><span class="muted">فوز</span></div><div class="panel"><h2>${t.d}</h2><span class="muted">تعادل</span></div><div class="panel"><h2>${t.l}</h2><span class="muted">خسارة</span></div></div>
   <p class="muted">نسبة الفوز: ${t.p?Math.round(100*t.w/t.p)+"%":"-"}</p></div>
-  <div class="panel"><h2>معلومات المدرب</h2><form class="grid" data-form="coachinfo" data-name="${esc(n)}"><label>الاسم الكامل<input name="full" value="${esc(ci.full||"")}"></label><label>تاريخ الميلاد<input name="birth" type="date" value="${esc(ci.birth||"")}"></label><label>الجنسية<input name="nat" list="dl-nat" value="${esc(ci.nat||"")}"></label><label>الفريق الحالي<input name="club" list="dl-clubs" value="${esc(ci.club||"")}"></label><label>صنف الفريق<select name="clubCat"><option value="">-</option>${["سيدات","رجال","فوتسال سيدات","فوتسال رجال"].map(c=>`<option${ci.clubCat===c?" selected":""}>${c}</option>`).join("")}</select></label><label style="grid-column:1/-1">الأندية السابقة (كل نادي في سطر، مثلاً: الجيش الملكي | 2019-2021 | 40 مباراة)<textarea name="prev" rows="5" style="width:100%">${esc(ci.prev||"")}</textarea></label><label>&nbsp;<button class="btn">حفظ</button></label></form></div>
+  <div class="panel"><h2>معلومات المدرب</h2><form class="grid" data-form="coachinfo" data-name="${esc(n)}"><label>الاسم الكامل<input name="full" value="${esc(ci.full||"")}"></label><label>الاسم اللاتيني<input name="lat" dir="ltr" value="${esc(ci.lat||"")}"></label><label>تاريخ الميلاد<input name="birth" type="date" value="${esc(ci.birth||"")}"></label><label>الجنسية<input name="nat" list="dl-nat" value="${esc(ci.nat||"")}"></label><label>الفريق الحالي<input name="club" list="dl-clubs" value="${esc(ci.club||"")}"></label><label>صنف الفريق<select name="clubCat"><option value="">-</option>${["سيدات","رجال","فوتسال سيدات","فوتسال رجال"].map(c=>`<option${ci.clubCat===c?" selected":""}>${c}</option>`).join("")}</select></label><label style="grid-column:1/-1">الأندية السابقة (كل نادي في سطر، مثلاً: الجيش الملكي | 2019-2021 | 40 مباراة)<textarea name="prev" rows="5" style="width:100%">${esc(ci.prev||"")}</textarea></label><label>&nbsp;<button class="btn">حفظ</button></label></form></div>
   <div class="panel"><h2>المسار حسب الموسم</h2><table class="mini"><thead><tr><th class="l">النادي</th><th class="l">الموسم</th><th>م</th><th>ف</th><th>ت</th><th>خ</th></tr></thead>${rows.map(c=>`<tr><td class="l">${esc(c.club||"-")}${c.period?` <span class="muted">${esc(c.period)}</span>`:""}</td><td class="l">${esc(c.season==="سابق"?"سابق":sl(c.season||""))}</td><td>${num(c.p)}</td><td>${num(c.w)}</td><td>${num(c.d)}</td><td>${num(c.l)}</td></tr>`).join("")}</table></div>`;
 }
 
@@ -773,7 +773,7 @@ document.addEventListener("submit",async e=>{
     else if(kind==="ntcoachbase"){await w(()=>S.db.collection("ntb").add({kind:"coach",name:d.name.trim(),p:num(d.p),w:num(d.w),d:num(d.d),l:num(d.l)}));toast("تم الحفظ");f.reset()}
     else if(kind==="ntplbase"){const name=d.name.trim(),id=rid(name),ex=S.players.find(p=>p.id===id);const info={ntCapsBase:num(d.c),ntGoalsBase:num(d.g),ntMinBase:num(d.m),ntAstBase:num(d.a)};
       if(ex)await w(()=>S.db.doc("players/"+id).update(info));else await w(()=>S.db.doc("players/"+id).set({name,nameAr:name,nationality:"",seasons:{},...info}));toast("تم الحفظ");f.reset()}
-    else if(kind==="coachinfo"){const n=f.dataset.name;await w(()=>S.db.doc("coachinfo/"+slug(n)).set({name:n,birth:d.birth||"",nat:(d.nat||"").trim(),prev:(d.prev||"").trim(),full:(d.full||"").trim(),club:(d.club||"").trim(),clubCat:d.clubCat||"",photo:cinfo(n).photo||""}));toast("تم الحفظ")}
+    else if(kind==="coachinfo"){const n=f.dataset.name;await w(()=>S.db.doc("coachinfo/"+slug(n)).set({name:n,birth:d.birth||"",nat:(d.nat||"").trim(),prev:(d.prev||"").trim(),full:(d.full||"").trim(),club:(d.club||"").trim(),clubCat:d.clubCat||"",lat:(d.lat||"").trim(),photo:cinfo(n).photo||""}));toast("تم الحفظ")}
     else if(kind==="relink"){const c=S.clubs.find(x=>x.id===f.dataset.id);if(c&&d.old)await relinkClub(d.old,c.name);else toast("اختر الاسم القديم")}
     else if(kind==="coachold"){await w(()=>S.db.collection("coaches").add({name:d.name.trim(),club:f.dataset.cn,season:"سابق",period:(d.period||"").trim(),p:num(d.p),w:num(d.w),d:num(d.d),l:num(d.l)}));toast("تم الحفظ");f.reset()}
     else if(kind==="coedit"){await w(()=>S.db.doc("coaches/"+f.dataset.id).update({name:d.name.trim(),club:(d.club||"").trim(),season:(d.season||"").trim(),p:num(d.p),w:num(d.w),d:num(d.d),l:num(d.l)}));S.coedit=null;toast("تم التصحيح");render()}
@@ -2426,7 +2426,7 @@ VIRT.add=()=>{
   return `<div class="panel"><h2>➕ إضافة</h2><p class="muted" style="margin:0">فريق من أي بلد، لاعبة، أو مدرب. كل شيء يُحفظ مباشرة.</p></div>
   <div class="panel"><h2>🛡️ فريق جديد (أي بلد)</h2><form class="grid" data-addf="team"><label>الاسم بالعربية<input name="ar" required maxlength="60"></label><label>الاسم اللاتيني<input name="lat" dir="auto" maxlength="60"></label><label>البلد<input name="country" list="dl-nat" maxlength="40" placeholder="مثلا: إسبانيا"></label><label>الصنف${catSel("cat","")}</label><label>الشعار<input name="logo" type="file" accept="image/*"></label><label>&nbsp;<button class="btn">إضافة الفريق</button></label></form></div>
   <div class="panel"><h2>⚽ لاعبة جديدة</h2><form class="grid" data-addf="player"><label>الاسم بالعربية<input name="name" required></label><label>الفريق (من القائمة أو اكتب)<input name="club" list="dl-clubs" required></label><label>صنف الفريق${catSel("clubCat","")}</label><label>المركز<select name="pos"><option value="">-</option>${POS.map(x=>`<option>${x}</option>`).join("")}</select></label><label>تاريخ الميلاد<input name="birth" type="date"></label><label>الجنسية<input name="nat" list="dl-nat"></label><label>رقم القميص<input name="num" type="number" min="1" max="99"></label><label>&nbsp;<button class="btn">إضافة اللاعبة</button></label></form></div>
-  <div class="panel"><h2>🎽 مدرب جديد</h2><form class="grid" data-addf="coach"><label>الاسم<input name="name" list="dl-coaches" required></label><label>الفريق (اختياري)<input name="club" list="dl-clubs"></label><label>صنف الفريق${catSel("clubCat","")}</label><label>تاريخ الميلاد<input name="birth" type="date"></label><label>الجنسية<input name="nat" list="dl-nat"></label><label>الصورة<input name="photo" type="file" accept="image/*"></label><label>&nbsp;<button class="btn">إضافة المدرب</button></label></form></div>`;
+  <div class="panel"><h2>🎽 مدرب جديد</h2><form class="grid" data-addf="coach"><label>الاسم<input name="name" list="dl-coaches" required></label><label>الاسم اللاتيني<input name="lat" dir="ltr"></label><label>الفريق (اختياري)<input name="club" list="dl-clubs"></label><label>صنف الفريق${catSel("clubCat","")}</label><label>تاريخ الميلاد<input name="birth" type="date"></label><label>الجنسية<input name="nat" list="dl-nat"></label><label>الصورة<input name="photo" type="file" accept="image/*"></label><label>&nbsp;<button class="btn">إضافة المدرب</button></label></form></div>`;
 };
 {const _nd=navDef;navDef=function(){const L=_nd();const a=L.find(x=>x.id==="adm");if(a&&a.subs&&!a.subs.some(s=>s[0]==="add"))a.subs.push(["add","➕ إضافة",{tab:"add"}]);return L}}
 {const _nc=navCur;navCur=function(){if(S.tab==="add")return{id:"adm",sub:"add"};return _nc()}}
@@ -2447,7 +2447,7 @@ document.addEventListener("submit",async e=>{
       if(!ext&&!S.clubs.some(c=>c.name===cn))await w(()=>S.db.doc("clubs/"+slug(cn)).set({name:cn,coach:""}));
       toast("أُضيفت اللاعبة ✓");f.reset();S.pl=id;S.club=null;S.xt=null;S.tab="equipes";render();scrollTo(0,0)}
     else if(k==="coach"){const name=(d.name||"").trim();if(!name)return;
-      await w(()=>S.db.doc("coachinfo/"+slug(name)).set({name,birth:d.birth||"",nat:(d.nat||"").trim(),prev:"",full:"",club:(d.club||"").trim(),clubCat:d.clubCat||"",photo:img}));
+      await w(()=>S.db.doc("coachinfo/"+slug(name)).set({name,birth:d.birth||"",nat:(d.nat||"").trim(),prev:"",full:"",club:(d.club||"").trim(),clubCat:d.clubCat||"",lat:(d.lat||"").trim(),photo:img}));
       const cl=S.clubs.find(c=>c.name===(d.club||"").trim());if(cl&&!cl.coach)await w(()=>S.db.doc("clubs/"+slug(cl.name)).update({coach:name}));
       toast("أُضيف المدرب ✓");f.reset()}
   }catch(_){}
@@ -2524,7 +2524,7 @@ VIRT.ntprof=()=>{
   const rec=pl.slice(0,5).map(m=>{const g=num(m.gf),h=num(m.ga);return `<div style="display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid var(--line,#e5e5e5)"><span>${esc(m.opp||"")}</span><b style="color:${g>h?"#2e7d32":g<h?"#c62828":"inherit"}">${g} - ${h}</b></div>`}).join("");
   const ne=newsPanel(newsAbout(["المنتخب المغربي","منتخب المغرب","المنتخب الوطني"],"w"),"المنتخب المغربي");
   return `<button class="btn ghost" data-ntpback="1">‹ المنتخب</button>
-  <div class="panel" style="padding:0;overflow:hidden"><div style="background:linear-gradient(160deg,#16301a,#3f6a1d);color:#fff;padding:22px 16px;text-align:center"><div style="font-size:54px;line-height:1">🇲🇦</div><h2 style="margin:8px 0 0;color:#fff;font-size:26px">المغرب</h2></div>
+  <div class="panel" style="padding:0;overflow:hidden"><div style="background:linear-gradient(160deg,#16301a,#3f6a1d);color:#fff;padding:22px 16px;text-align:center"><div style="font-size:54px;line-height:1">🇲🇦</div><h2 style="margin:8px 0 0;color:#fff;font-size:26px">المغرب</h2><div dir="ltr" style="opacity:.9">${esc(ntLat())}</div></div>${S.admin?`<form class="grid" data-ntlat="1" style="padding:10px 12px"><label>الاسم اللاتيني<input name="lat" dir="ltr" value="${esc(ntLat())}"></label><label>&nbsp;<button class="btn">حفظ</button></label></form>`:""}
   <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:12px">${statTile(T.p,"مباريات")}${statTile(T.w,"فوز")}${statTile(T.d,"تعادل")}${statTile(T.l,"خسارة")}</div>
   <div class="muted" style="padding:0 14px 12px;text-align:center">أهداف: ${T.gf} مسجلة · ${T.ga} مستقبلة</div></div>
   ${lm}${rec?`<div class="panel"><h2>آخر المباريات</h2>${rec}</div>`:""}${ne}`;
@@ -2545,6 +2545,28 @@ document.addEventListener("click",e=>{
   if(c){S.tab="comp";S.cm=c;S.ct=n}
   else{const cl=(S.clubs||[]).find(x=>x.name===n);if(!cl)return;S.tab="equipes";S.club=cl.id}
   render();scrollTo(0,0);
+});
+
+const ntLat=()=>{const d=(S.clubinfo||[]).find(x=>x.id==="ntmar");return (d&&d.lat)||"Morocco"};
+document.addEventListener("submit",async e=>{
+  const f=e.target.closest&&e.target.closest("form[data-ntlat]");if(!f)return;e.preventDefault();if(!S.admin)return;
+  const lat=(new FormData(f).get("lat")||"").trim();
+  try{await w(()=>S.db.doc("clubinfo/ntmar").set({key:"ntmar",lat,nt:true}));toast("تم الحفظ ✓")}catch(_){toast("تعذّر الحفظ")}
+});
+
+/* الاسم اللاتيني لنادي القسم الأول في بروفيل النادي */
+{const _vc=vClub;vClub=function(){
+  const h=_vc();const c=S.clubs.find(x=>x.id===S.club);if(!c)return h;
+  const i=CI(c.name),t=document.createElement("div");t.innerHTML=h;
+  const h2=t.querySelector(".panel h2");
+  if(h2&&i.lat)h2.insertAdjacentHTML("afterend",`<div class="muted" dir="ltr" style="text-align:start">${esc(i.lat)}</div>`);
+  if(S.admin)t.insertAdjacentHTML("beforeend",`<div class="panel"><h2>الاسم اللاتيني</h2><form class="grid" data-clat="${esc(c.name)}"><label>اللاتيني<input name="lat" dir="ltr" value="${esc(i.lat||"")}"></label><label>&nbsp;<button class="btn">حفظ</button></label></form></div>`);
+  return t.innerHTML;
+}}
+document.addEventListener("submit",async e=>{
+  const f=e.target.closest&&e.target.closest("form[data-clat]");if(!f)return;e.preventDefault();if(!S.admin)return;
+  const n=f.dataset.clat,i=CI(n),lat=(new FormData(f).get("lat")||"").trim();
+  try{await w(()=>S.db.doc("clubinfo/"+slug(n)).set({key:n,ar:i.ar||"",lat,logo:i.logo||""}));toast("تم الحفظ ✓")}catch(_){toast("تعذّر الحفظ")}
 });
 S.lang="ar";try{localStorage.removeItem("dmclang")}catch(_){}
 
