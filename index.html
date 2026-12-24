@@ -2497,12 +2497,16 @@ function linkNames(){
     el.dataset.nm=v.t+":"+v.id;el.style.cursor="pointer";el.style.textDecoration="underline dotted";el.style.textUnderlineOffset="3px";
   });
 }
-document.addEventListener("click",e=>{
+document.addEventListener("click",async e=>{
   const el=e.target.closest&&e.target.closest("[data-nm]");if(!el)return;
   {const inn=e.target.closest("a,button,input,select,textarea,[data-a],[data-pl],[data-club],[data-xtp]");if(inn&&inn!==el&&el.contains(inn))return}
   const i=el.dataset.nm.indexOf(":"),t=el.dataset.nm.slice(0,i),id=el.dataset.nm.slice(i+1);
   S.pl=null;S.club=null;S.cp=null;S.xt=null;S.nte=null;S.ct=null;
-  if(t==="p"){S.tab="equipes";S.pl=id}else if(t==="c"){S.tab="equipes";S.club=id}else if(t==="x"){S.tab="equipes";S.xt=id}else if(t==="n"){S.tab="ntprof"}else if(t==="k"){const j=id.indexOf("|");S.tab="comp";S.cm=id.slice(0,j);S.ct=id.slice(j+1)}else{S.tab="coachs";S.cp=id}
+  if(t==="p"){S.tab="equipes";S.pl=id}else if(t==="c"){S.tab="equipes";S.club=id}else if(t==="x"){S.tab="equipes";S.xt=id}else if(t==="n"){S.tab="ntprof"}else if(t==="g"){const o=id,ex=(S.clubinfo||[]).find(c=>c.ext&&(c.ar===o||c.key===o));
+    if(ex){S.tab="equipes";S.xt=ex.id}
+    else if(S.admin){const xid=slug(o);try{await w(()=>S.db.doc("clubinfo/"+xid).set({key:o,ar:o,lat:"",country:o,cat:"سيدات",ext:true,nat:true}))}catch(_){toast("تعذّر إنشاء بروفيل المنتخب");return}S.tab="equipes";S.xt=xid}
+    else{toast("لا يوجد بروفيل لهذا المنتخب بعد");return}}
+  else if(t==="k"){const j=id.indexOf("|");S.tab="comp";S.cm=id.slice(0,j);S.ct=id.slice(j+1)}else{S.tab="coachs";S.cp=id}
   render();scrollTo(0,0);
 });
 {const _r=render;render=function(){_r();try{linkNames()}catch(_){}}}
@@ -2534,7 +2538,9 @@ document.addEventListener("click",e=>{
   const b=e.target.closest&&e.target.closest("[data-ntprof]");if(!b)return;
   S.pl=null;S.club=null;S.cp=null;S.xt=null;S.nte=null;S.tab="ntprof";render();scrollTo(0,0);
 });
-{const _ni=_nameIndex;_nameIndex=function(){const m=_ni();NT_NAMES.forEach(n=>{const k=_nm(n);if(!m.has(k))m.set(k,{t:"n",id:"mar"})});return m}}
+{const _ni=_nameIndex;_nameIndex=function(){const m=_ni();NT_NAMES.forEach(n=>{const k=_nm(n);if(!m.has(k))m.set(k,{t:"n",id:"mar"})});
+  if(/^nt/.test(S.tab||"")){const m2=new Map(m);(S.nt||[]).forEach(x=>{const o=String(x.opp||"").trim(),k=_nm(o);if(k.length>=3&&!m2.has(k))m2.set(k,{t:"g",id:o})});return m2}
+  return m}}
 {const _vn=VIRT.nt;VIRT.nt=function(){const h=_vn();return (S.ntp||S.nte||!h)?h:`<button class="btn" data-ntprof="1" style="margin-bottom:10px">🇲🇦 بروفيل المنتخب</button>`+h}}
 
 /* نقر اسم فريق في لوحة "اليوم": حسب منافسته (فوتسال / قسم ثاني / ...) */
@@ -2603,6 +2609,27 @@ document.addEventListener("click",e=>{
 },true);
 {const _r=render;render=function(){_r();try{gsMount()}catch(_){}}}
 setTimeout(()=>{try{gsMount()}catch(_){}},300);
+
+/* بروفيل فريق/منتخب خارجي: مدرب + إضافة لاعبة بسرعة */
+{const _vx=vXTeam;vXTeam=function(){
+  const h=_vx();const c=(S.clubinfo||[]).find(x=>x.id===S.xt);if(!c||!c.ext)return h;
+  const nm=c.ar||c.key,cs=(S.coachinfo||[]).filter(x=>x.club===nm);
+  let add=`<div class="panel"><h2>🎽 المدرب</h2>${cs.length?cs.map(x=>`<div style="padding:6px 0"><b><span>${esc(x.name)}</span></b></div>`).join(""):`<p class="muted" style="margin:0">غير مسجل.</p>`}${S.admin?`<form class="grid" data-xqc="${esc(nm)}" style="margin-top:8px"><label>اسم المدرب<input name="name" required></label><label>&nbsp;<button class="btn">إضافة المدرب</button></label></form>`:""}</div>`;
+  if(S.admin)add+=`<div class="panel"><h2>⚽ إضافة لاعبة لهذا الفريق</h2><form class="grid" data-xqp="${esc(nm)}"><label>الاسم<input name="name" required></label><label>المركز<select name="pos"><option value="">-</option>${POS.map(x=>`<option>${x}</option>`).join("")}</select></label><label>تاريخ الميلاد<input name="birth" type="date"></label><label>الرقم<input name="num" type="number" min="1" max="99"></label><label>&nbsp;<button class="btn">إضافة</button></label></form></div>`;
+  const i=h.lastIndexOf('<div class="panel"><button class="btn red" data-xtdel');
+  return i>=0?h.slice(0,i)+add+h.slice(i):h+add;
+}}
+document.addEventListener("submit",async e=>{
+  const fc=e.target.closest&&e.target.closest("form[data-xqc]"),fp=e.target.closest&&e.target.closest("form[data-xqp]");const f=fc||fp;if(!f)return;e.preventDefault();if(!S.admin)return;
+  const d=Object.fromEntries(new FormData(f)),name=(d.name||"").trim();if(!name)return;
+  try{
+    if(fc){const club=f.dataset.xqc,id=slug(name),ex=(S.coachinfo||[]).find(x=>x.id===id)||{};
+      await w(()=>S.db.doc("coachinfo/"+id).set({name,birth:ex.birth||"",nat:ex.nat||"",prev:ex.prev||"",full:ex.full||"",lat:ex.lat||"",photo:ex.photo||"",club,clubCat:"سيدات"}));toast("أُضيف المدرب ✓");f.reset()}
+    else{const club=f.dataset.xqp,id=rid(name),info={club};if(d.pos)info.pos=d.pos;if(d.birth)info.birth=d.birth;if(d.num)info.num=num(d.num);
+      if(S.players.some(p=>p.id===id))await w(()=>S.db.doc("players/"+id).update(info));else await w(()=>S.db.doc("players/"+id).set({name,nameAr:name,nationality:(((S.clubinfo||[]).find(x=>x.ext&&(x.ar===club||x.key===club))||{}).nat?club:""),seasons:{},...info}));
+      toast("أُضيفت اللاعبة ✓");f.reset()}
+  }catch(_){toast("تعذّر الحفظ")}
+});
 S.lang="ar";try{localStorage.removeItem("dmclang")}catch(_){}
 
 render();
