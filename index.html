@@ -2416,6 +2416,41 @@ document.addEventListener("click",e=>{
   if(e.target.closest&&e.target.closest("[data-ntslotrm]")){S.ntd.xi=S.ntd.xi.filter(x=>x.s!==S.ntPick);S.ntPick=null;const y=scrollY;render();scrollTo(0,y)}
 });
 
+
+/* ================= لوحة موحّدة: إضافة فريق / لاعبة / مدرب (للمدير) ================= */
+VIRT.add=()=>{
+  if(!S.admin)return `<div class="empty">للمدير فقط</div>`;
+  const nat=`<datalist id="dl-nat2"></datalist>`;
+  return `<div class="panel"><h2>➕ إضافة</h2><p class="muted" style="margin:0">فريق من أي بلد، لاعبة، أو مدرب. كل شيء يُحفظ مباشرة.</p></div>
+  <div class="panel"><h2>🛡️ فريق جديد (أي بلد)</h2><form class="grid" data-addf="team"><label>الاسم بالعربية<input name="ar" required maxlength="60"></label><label>الاسم اللاتيني<input name="lat" dir="auto" maxlength="60"></label><label>البلد<input name="country" list="dl-nat" maxlength="40" placeholder="مثلا: إسبانيا"></label><label>الشعار<input name="logo" type="file" accept="image/*"></label><label>&nbsp;<button class="btn">إضافة الفريق</button></label></form></div>
+  <div class="panel"><h2>⚽ لاعبة جديدة</h2><form class="grid" data-addf="player"><label>الاسم بالعربية<input name="name" required></label><label>الفريق (من القائمة أو اكتب)<input name="club" list="dl-clubs" required></label><label>المركز<select name="pos"><option value="">-</option>${POS.map(x=>`<option>${x}</option>`).join("")}</select></label><label>تاريخ الميلاد<input name="birth" type="date"></label><label>الجنسية<input name="nat" list="dl-nat"></label><label>رقم القميص<input name="num" type="number" min="1" max="99"></label><label>&nbsp;<button class="btn">إضافة اللاعبة</button></label></form></div>
+  <div class="panel"><h2>🎽 مدرب جديد</h2><form class="grid" data-addf="coach"><label>الاسم<input name="name" list="dl-coaches" required></label><label>الفريق (اختياري)<input name="club" list="dl-clubs"></label><label>تاريخ الميلاد<input name="birth" type="date"></label><label>الجنسية<input name="nat" list="dl-nat"></label><label>الصورة<input name="photo" type="file" accept="image/*"></label><label>&nbsp;<button class="btn">إضافة المدرب</button></label></form></div>`;
+};
+{const _nd=navDef;navDef=function(){const L=_nd();const a=L.find(x=>x.id==="adm");if(a&&a.subs&&!a.subs.some(s=>s[0]==="add"))a.subs.push(["add","➕ إضافة",{tab:"add"}]);return L}}
+{const _nc=navCur;navCur=function(){if(S.tab==="add")return{id:"adm",sub:"add"};return _nc()}}
+document.addEventListener("submit",async e=>{
+  const f=e.target.closest&&e.target.closest("form[data-addf]");if(!f)return;e.preventDefault();if(!S.admin)return;
+  const k=f.dataset.addf,d=Object.fromEntries(new FormData(f));const file=f.querySelector('input[type=file]');
+  let img="";try{if(file&&file.files&&file.files[0])img=await shrink(file.files[0])}catch(_){toast("تعذّر قراءة الصورة");return}
+  try{
+    if(k==="team"){const ar=(d.ar||"").trim();if(!ar)return;const id=slug(ar);
+      if(S.clubs.some(c=>c.name===ar)||(S.clubinfo||[]).some(c=>c.id===id&&!c.ext)){toast("هذا الفريق موجود أصلاً");return}
+      await w(()=>S.db.doc("clubinfo/"+id).set({key:ar,ar,lat:(d.lat||"").trim(),country:(d.country||"").trim(),logo:img,ext:true}));
+      toast("أُضيف الفريق ✓");f.reset();S.xt=id;S.pl=null;S.club=null;S.tab="equipes";render();scrollTo(0,0)}
+    else if(k==="player"){const name=(d.name||"").trim(),cn=(d.club||"").trim();if(!name||!cn)return;
+      const id=rid(name),ex=S.players.find(p=>p.id===id);
+      const info={club:cn};if(d.pos)info.pos=d.pos;if(d.birth)info.birth=d.birth;if((d.nat||"").trim())info.nationality=d.nat.trim();if(d.num)info.num=num(d.num);
+      if(ex)await w(()=>S.db.doc("players/"+id).update(info));else await w(()=>S.db.doc("players/"+id).set({name,nameAr:name,nationality:"",seasons:{},...info}));
+      const ext=(S.clubinfo||[]).some(c=>c.ext&&(c.ar===cn||c.key===cn));
+      if(!ext&&!S.clubs.some(c=>c.name===cn))await w(()=>S.db.doc("clubs/"+slug(cn)).set({name:cn,coach:""}));
+      toast("أُضيفت اللاعبة ✓");f.reset();S.pl=id;S.club=null;S.xt=null;S.tab="equipes";render();scrollTo(0,0)}
+    else if(k==="coach"){const name=(d.name||"").trim();if(!name)return;
+      await w(()=>S.db.doc("coachinfo/"+slug(name)).set({name,birth:d.birth||"",nat:(d.nat||"").trim(),prev:"",full:"",club:(d.club||"").trim(),photo:img}));
+      const cl=S.clubs.find(c=>c.name===(d.club||"").trim());if(cl&&!cl.coach)await w(()=>S.db.doc("clubs/"+slug(cl.name)).update({coach:name}));
+      toast("أُضيف المدرب ✓");f.reset()}
+  }catch(_){}
+});
+{const _r=render;render=function(){_r();try{const l=$("#dl-clubs");if(l&&S.clubinfo){const have=new Set([...l.querySelectorAll("option")].map(o=>o.value));let add="";S.clubinfo.filter(c=>c.ext).forEach(c=>{const n=c.ar||c.key;if(n&&!have.has(n))add+=`<option value="${esc(n)}">`});if(add)l.insertAdjacentHTML("beforeend",add)}}catch(_){}}}
 S.lang="ar";try{localStorage.removeItem("dmclang")}catch(_){}
 
 render();
