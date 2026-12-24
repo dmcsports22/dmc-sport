@@ -2471,6 +2471,39 @@ function openNewsFromHash(){
   history.replaceState(null,"",location.pathname+location.search);S.tab="news";S.nwOpen=id;S.pl=null;S.club=null;S.cp=null;S.xt=null;return true;
 }
 {const _r=render;render=function(){let c=false;try{c=openNewsFromHash()}catch(_){}_r();if(c)try{scrollTo(0,0)}catch(_){}}}
+
+/* كل اسم (لاعبة / مدرب / فريق) قابل للنقر ليفتح بروفيله */
+function _nameIndex(){
+  const k=[(S.players||[]).length,(S.CO||[]).length,(S.nt||[]).length,(S.clubs||[]).length,(S.clubinfo||[]).length].join("|");
+  if(_nameIndex.k===k)return _nameIndex.m;
+  const m=new Map(),put=(n,v)=>{n=_nm(n||"");if(n.length>=3&&!m.has(n))m.set(n,v)};
+  (S.clubs||[]).forEach(c=>put(c.name,{t:"c",id:c.id}));
+  (S.clubinfo||[]).filter(c=>c.ext).forEach(c=>{put(c.ar,{t:"x",id:c.id});put(c.key,{t:"x",id:c.id})});
+  (S.CO||[]).forEach(c=>put(c.name,{t:"o",id:c.name}));
+  (S.nt||[]).forEach(c=>put(c.coach,{t:"o",id:String(c.coach||"").trim()}));
+  (S.players||[]).forEach(p=>{put(p.nameAr,{t:"p",id:p.id});put(p.name,{t:"p",id:p.id})});
+  _nameIndex.k=k;_nameIndex.m=m;return m;
+}
+function linkNames(){
+  const root=document.getElementById("view")||document.querySelector("main");if(!root)return;
+  const m=_nameIndex();if(!m.size)return;
+  const skip="a,button,input,select,option,textarea,datalist,h1,h2,h3,label,[data-a],[data-pl],[data-club],[data-xtp],[data-ca],[data-pnw],[data-nm],.chip,.chips,summary";
+  root.querySelectorAll("td,b,span,div,li,strong").forEach(el=>{
+    if(el.children.length||el.closest(skip)||el.closest("form"))return;
+    {let a=el.parentElement,bad=false;while(a&&a!==root){for(const k in a.dataset){if(k!=="nm"){bad=true;break}}if(bad)break;a=a.parentElement}if(bad)return}
+    const t=el.textContent;if(!t||t.length>60)return;
+    const v=m.get(_nm(t));if(!v)return;
+    el.dataset.nm=v.t+":"+v.id;el.style.cursor="pointer";el.style.textDecoration="underline dotted";el.style.textUnderlineOffset="3px";
+  });
+}
+document.addEventListener("click",e=>{
+  const el=e.target.closest&&e.target.closest("[data-nm]");if(!el)return;
+  const i=el.dataset.nm.indexOf(":"),t=el.dataset.nm.slice(0,i),id=el.dataset.nm.slice(i+1);
+  S.pl=null;S.club=null;S.cp=null;S.xt=null;S.nte=null;
+  if(t==="p"){S.tab="equipes";S.pl=id}else if(t==="c"){S.tab="equipes";S.club=id}else if(t==="x"){S.tab="equipes";S.xt=id}else{S.tab="coachs";S.cp=id}
+  render();scrollTo(0,0);
+});
+{const _r=render;render=function(){_r();try{linkNames()}catch(_){}}}
 S.lang="ar";try{localStorage.removeItem("dmclang")}catch(_){}
 
 render();
