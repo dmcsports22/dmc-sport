@@ -380,7 +380,7 @@ function vNT0(){
   const msY=cur==="all"?ms:ms.filter(m=>yr(m)===cur);
   {let w=0,d=0,l=0,g=0,c=0;msY.forEach(m=>{const a=num(m.gf),b=num(m.ga);g+=a;c+=b;a>b?w++:a<b?l++:d++});
   h+=`<div class="chips" style="margin:10px 0">${["all",...ys].map(y=>`<button type="button" class="chip${cur===y?" on":""}" data-nty="${y}"${cur===y?' style="background:var(--accent);color:var(--accent-ink)"':""}>${y==="all"?"الكل":y} <small>(${y==="all"?ms.length:ms.filter(m=>yr(m)===y).length})</small></button>`).join("")}</div><p class="muted" style="margin:0 0 8px">${cur==="all"?"كل السنوات":"سنة "+cur}: ${msY.length} مباراة · ${w} فوز · ${d} تعادل · ${l} خسارة · الأهداف ${g}-${c}</p>`;}
-  h+=(msY.length?"":`<div class="empty">لا مباريات في هذه السنة.</div>`)+msY.map(m=>`<div class="match"><div class="score"><div class="t">${fl("المغرب")}المغرب</div><div class="r">${num(m.gf)} - ${num(m.ga)}</div><div class="t">${fl(m.opp)}${esc(m.opp)}</div></div><div class="sc"><div>${esc(m.date||"")} · ${esc(m.comp||"")} · ${VEN[m.venue]||""}</div><div>${m.coach?`المدرب: ${esc(m.coach)}`:""}</div></div><div class="muted" style="margin-top:6px;font-size:14px">${(m.xi||m.played||[]).length?(ntPitchH(m)||`الأساسيات: ${esc((m.xi||m.played||[]).map(pname).join("، "))}`):"لا توجد تشكيلة بعد"}${ntListsH(m)}</div><button class="btn ghost" data-ntedit="${esc(m.id)}" style="margin-top:8px">تعديل</button></div>`).join("");
+  h+=(msY.length?"":`<div class="empty">لا مباريات في هذه السنة.</div>`)+msY.map(m=>`<div class="match"><div class="score"><div class="t">${fl("المغرب")}المغرب</div><div class="r">${num(m.gf)} - ${num(m.ga)}</div><div class="t">${fl(m.opp)}${esc(m.opp)}</div></div><div class="sc"><div>${esc(m.date||"")} · ${esc(m.comp||"")} · ${VEN[m.venue]||""}${m.stadium?` · 🏟️ ${esc(m.stadium)}`:""}</div><div>${m.coach?`المدرب: ${esc(m.coach)}`:""}</div></div><div class="muted" style="margin-top:6px;font-size:14px">${(m.xi||m.played||[]).length?(ntPitchH(m)||`الأساسيات: ${esc((m.xi||m.played||[]).map(pname).join("، "))}`):"لا توجد تشكيلة بعد"}${ntListsH(m)}</div><button class="btn ghost" data-ntedit="${esc(m.id)}" style="margin-top:8px">تعديل</button></div>`).join("");
   const pl=S.P.filter(p=>p.ntCaps>0||p.ntMin>0||p.ntGoals>0).sort((a,b)=>b.ntCaps-a.ntCaps||b.ntMin-a.ntMin||b.ntGoals-a.ntGoals).slice(0,250);
   const co=ntCoachRows(),CP=ntCoachPl();
   h+=`<h2 class="sec" style="margin-top:18px">ترتيب اللاعبات حسب عدد المباريات</h2>`;
@@ -404,7 +404,7 @@ function ntEditor(){
   const nm=x=>esc(x.p);
   const add=(k,ph)=>`<div class="bar" style="margin-top:6px"><input data-ntfree="${k}" list="dl-players" placeholder="${ph}"><button type="button" class="btn ghost" data-ntaddp="${k}">+ إضافة</button></div>`;
   return `<form class="match" data-form="ntmatch"><b>${S.nte==="new"?"مباراة دولية جديدة":"تعديل المباراة"}</b>
-  <div class="grid" style="margin:8px 0"><label>التاريخ<input data-nt="date" type="date" value="${esc(d.date)}" required></label><label>المنافس<input data-nt="opp" value="${esc(d.opp)}" required></label><label>المسابقة<input data-nt="comp" value="${esc(d.comp)}" placeholder="ودية، تصفيات…"></label><label>المكان<select data-nt="venue"><option value="">غير محدد</option>${Object.entries(VEN).map(([k,v])=>`<option value="${k}"${d.venue===k?" selected":""}>${v}</option>`).join("")}</select></label><label>أهداف المغرب<input data-nt="gf" type="number" min="0" value="${esc(d.gf)}" required></label><label>أهداف المنافس<input data-nt="ga" type="number" min="0" value="${esc(d.ga)}" required></label><label>المدرب<input data-nt="coach" list="dl-coaches" value="${esc(d.coach)}"></label><label>مدة المباراة (دقيقة)<input data-nt="dur" type="number" min="60" max="150" value="${esc(d.dur||90)}"></label></div>
+  <div class="grid" style="margin:8px 0"><label>التاريخ<input data-nt="date" type="date" value="${esc(d.date)}" required></label><label>المنافس<input data-nt="opp" value="${esc(d.opp)}" required></label><label>المسابقة<input data-nt="comp" value="${esc(d.comp)}" placeholder="ودية، تصفيات…"></label><label>المكان<select data-nt="venue"><option value="">غير محدد</option>${Object.entries(VEN).map(([k,v])=>`<option value="${k}"${d.venue===k?" selected":""}>${v}</option>`).join("")}</select></label><label>الملعب<input data-nt="stadium" list="dl-stad" value="${esc(d.stadium||"")}" placeholder="اسم الملعب"></label><label>أهداف المغرب<input data-nt="gf" type="number" min="0" value="${esc(d.gf)}" required></label><label>أهداف المنافس<input data-nt="ga" type="number" min="0" value="${esc(d.ga)}" required></label><label>المدرب<input data-nt="coach" list="dl-coaches" value="${esc(d.coach)}"></label><label>مدة المباراة (دقيقة)<input data-nt="dur" type="number" min="60" max="150" value="${esc(d.dur||90)}"></label></div>
   <div class="muted">التشكيلة الأساسية (${d.xi.length}):</div><div>${mk(d.xi,"xi",nm)}</div>${add("xi","اسم لاعبة أساسية")}
   <div class="muted" style="margin-top:10px">التغييرات:</div><div>${mk(d.subs,"subs",x=>`${esc(x.in.p)} <i>بدل ${esc(x.out.p)}${x.min?" · "+esc(x.min)+"'":""}</i>`)}</div>
   <div class="grid" style="margin-top:6px"><label>دخلت<input data-ntsub="in" list="dl-players"></label><label>خرجت<input data-ntsub="out" list="dl-players"></label><label>الدقيقة<input data-ntsub="min" type="number" min="1" max="130"></label><label>&nbsp;<button type="button" class="btn ghost" data-ntaddsub="1">+ تغيير</button></label></div>
@@ -764,7 +764,7 @@ document.addEventListener("submit",async e=>{
       const addP=x=>{if(x&&x.pid&&!played.some(y=>y.pid===x.pid))played.push(slim(x))};
       m.subs.forEach(x=>addP(x.in));m.scorers.forEach(x=>{if(x.type!=="og")addP(x)});
       const names=[...m.xi,...m.bench,...played,...m.subs.flatMap(x=>[x.in,x.out]),...m.scorers.flatMap(x=>[x,x.ast].filter(Boolean))];
-      const doc={date:m.date,opp:m.opp.trim(),comp:(m.comp||"").trim(),venue:m.venue,gf:num(m.gf),ga:num(m.ga),dur:num(m.dur)||90,form:m.form||"",coach:(m.coach||"").trim(),xi:m.xi.map(x=>({...slim(x),...(x.s!=null?{s:x.s}:{})})),bench:m.bench.map(slim),subs:m.subs.map(x=>({in:slim(x.in),out:slim(x.out),min:x.min||""})),played,scorers:m.scorers.map(x=>{const o={...slim(x),min:x.min||"",type:x.type||"n"};if(x.ast)o.ast=slim(x.ast);return o})};
+      const doc={date:m.date,opp:m.opp.trim(),comp:(m.comp||"").trim(),venue:m.venue,stadium:(m.stadium||"").trim(),gf:num(m.gf),ga:num(m.ga),dur:num(m.dur)||90,form:m.form||"",coach:(m.coach||"").trim(),xi:m.xi.map(x=>({...slim(x),...(x.s!=null?{s:x.s}:{})})),bench:m.bench.map(slim),subs:m.subs.map(x=>({in:slim(x.in),out:slim(x.out),min:x.min||""})),played,scorers:m.scorers.map(x=>{const o={...slim(x),min:x.min||"",type:x.type||"n"};if(x.ast)o.ast=slim(x.ast);return o})};
       await w(()=>S.db.doc("nt/"+m.id).set(doc));
       for(const x of names){if(!S.players.some(p=>p.id===x.pid)&&!seenNew.has(x.pid)){seenNew.add(x.pid);await w(()=>S.db.doc("players/"+x.pid).set({name:x.p,nationality:"",seasons:{}}))}}
       S.nte=null;toast("تم حفظ المباراة الدولية")}
@@ -2527,7 +2527,7 @@ VIRT.ntprof=()=>{
   const pl=all.filter(m=>m.gf!==""&&m.gf!=null&&m.ga!==""&&m.ga!=null);
   const T=pl.reduce((r,m)=>{const g=num(m.gf),h=num(m.ga);r.p++;r.gf+=g;r.ga+=h;g>h?r.w++:g===h?r.d++:r.l++;return r},{p:0,w:0,d:0,l:0,gf:0,ga:0});
   const last=all.find(m=>(m.xi||[]).length);
-  const lm=last?`<div class="panel"><h2>📋 آخر تشكيلة حضرت</h2><p class="muted" style="margin:0">ضد ${esc(last.opp||"")} · ${esc(last.date)}${last.gf!==""&&last.gf!=null?` · ${num(last.gf)}-${num(last.ga)}`:""}</p>${ntPitchH(last)}
+  const lm=last?`<div class="panel"><h2>📋 آخر تشكيلة حضرت</h2><p class="muted" style="margin:0">ضد ${esc(last.opp||"")} · ${esc(last.date)}${last.stadium?` · 🏟️ ${esc(last.stadium)}`:""}${last.gf!==""&&last.gf!=null?` · ${num(last.gf)}-${num(last.ga)}`:""}</p>${ntPitchH(last)}
     ${ntListsH(last)}
     ${last.coach?`<div style="margin-top:10px" class="muted">المدرب: <b><span>${esc(last.coach)}</span></b></div>`:""}</div>`
     :`<div class="panel"><h2>📋 آخر تشكيلة حضرت</h2><p class="muted" style="margin:0">لم تُدخل تشكيلة بعد.</p></div>`;
@@ -2707,6 +2707,20 @@ function ntRememberSlot(pid,pos,form,used,curId){
   for(let k=0;k<11;k++){if(used.has(k))continue;const f=info(form,k);if(!f||f.c!==want.c)continue;const d=Math.abs(f.rel-want.rel);if(d<bd){bd=d;best=k}}
   return best;
 }
+
+/* الملعب: اقتراحات + ملء تلقائي من آخر ملعب لعب فيه المنتخب */
+{const _r=render;render=function(){_r();try{
+  let d=document.getElementById("dl-stad");if(!d){d=document.createElement("datalist");d.id="dl-stad";document.body.appendChild(d)}
+  const set=new Set();(S.nt||[]).forEach(m=>{if(m.stadium)set.add(m.stadium)});(S.matches||[]).forEach(m=>{if(m.venue)set.add(m.venue)});
+  const h=[...set].map(x=>`<option value="${esc(x)}">`).join("");if(d.innerHTML!==h)d.innerHTML=h;
+}catch(_){}}}
+document.addEventListener("change",e=>{
+  const t=e.target;if(!t||!t.dataset||t.dataset.nt!=="venue"||!S.ntd)return;
+  if(t.value==="h"&&!S.ntd.stadium){
+    const last=(S.nt||[]).filter(m=>m.venue==="h"&&m.stadium).sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0];
+    if(last){S.ntd.stadium=last.stadium;const i=document.querySelector('[data-nt="stadium"]');if(i)i.value=last.stadium}
+  }
+});
 S.lang="ar";try{localStorage.removeItem("dmclang")}catch(_){}
 
 render();
