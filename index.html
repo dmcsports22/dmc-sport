@@ -2898,6 +2898,44 @@ VIRT.d1prof=()=>{
   h=h.replace('<option value="'+cat+'">','<option value="'+cat+'" selected>');
   return `<div class="panel" style="padding:8px 12px"><b>${esc(nm)}</b></div>`+chips+h;
 }}
+
+/* =================== بروفيل المنتخب الأجنبي (بدون انتقالات) =================== */
+function _natData(c){
+  const nm=c.ar||c.key,ks=new Set([nm,c.country,c.lat].filter(Boolean).map(_nm)),is=n=>ks.has(_nm(n||""));
+  const M=[];
+  (S.nt||[]).filter(m=>is(m.opp)&&m.played!==false&&m.gf!==""&&m.gf!=null).forEach(m=>{const hm=m.venue==="h";
+    M.push({date:m.date||"",comp:m.comp||"ودية",home:hm?"المغرب":m.opp,away:hm?m.opp:"المغرب",hg:hm?num(m.gf):num(m.ga),ag:hm?num(m.ga):num(m.gf),me:hm?"away":"home",src:"nt",vs:"المغرب"})});
+  const cn={};(S.comps||[]).forEach(x=>cn[x.id]=x.name);
+  const sc={},ap={};
+  (S.cmatches||[]).filter(m=>(is(m.home)||is(m.away))&&playedM(m)).forEach(m=>{
+    const side=is(m.home)?"home":"away",opp=side==="home"?m.away:m.home;
+    M.push({date:m.date||"",comp:cn[m.comp]||"بطولة",season:m.season,home:m.home,away:m.away,hg:num(m.hg),ag:num(m.ag),me:side,src:"c",vs:opp});
+    ((side==="home"?m.sh:m.sa)||[]).forEach(x=>{if(x&&x.p)sc[x.p]=(sc[x.p]||0)+(num(x.n)||1)});
+    [...((side==="home"?m.xh:m.xa)||[]),...((side==="home"?m.bh:m.ba)||[])].forEach(x=>{const n=typeof x==="string"?x:(x&&(x.p||x.name));if(n)ap[n]=(ap[n]||0)+1});
+  });
+  M.sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  return {nm,M,sc,ap};
+}
+{const _vn2=vXTeam;vXTeam=function(){
+  let h=_vn2();const c=(S.clubinfo||[]).find(x=>x.id===S.xt);if(!c||!c.ext||!c.nat)return h;
+  const {nm,M,sc,ap}=_natData(c);
+  // لا انتقالات للمنتخبات
+  h=h.replace(/<div class="panel"><h2>🔁 الانتقالات<\/h2>[\s\S]*?(?=<div class="panel">)/,"@@NATPANELS@@");
+  h=h.replace(/<div style="background:var\(--soft[^>]*>(?:(?!<\/div><\/div>)[\s\S])*?انتقالات<\/div><\/div>/,statTile(M.length,"مباريات"));
+  // المشاركات
+  const by={};M.forEach(m=>{const o=by[m.comp]??={comp:m.comp,p:0,w:0,d:0,l:0,gf:0,ga:0};const gf=m.me==="home"?m.hg:m.ag,ga=m.me==="home"?m.ag:m.hg;o.p++;o.gf+=gf;o.ga+=ga;if(gf>ga)o.w++;else if(gf<ga)o.l++;else o.d++});
+  const part=Object.values(by).sort((a,b)=>b.p-a.p);
+  let ph=`<div class="panel"><h2>🏆 المشاركات</h2>${part.length?`<div class="tbl"><table class="fit2"><thead><tr><th class="l">المسابقة</th><th>لعب</th><th>ف</th><th>ت</th><th>خ</th><th>له/عليه</th></tr></thead><tbody>${part.map(o=>`<tr><td class="l">${esc(o.comp)}</td><td>${o.p}</td><td>${o.w}</td><td>${o.d}</td><td>${o.l}</td><td>${o.gf}-${o.ga}</td></tr>`).join("")}</tbody></table></div>`:`<p class="muted" style="margin:0">لا مباريات مسجلة لهذا المنتخب بعد (ودية، كأس العالم، كأس أمم أوروبا/إفريقيا…). تُحتسب من مبارياته ضد المغرب ومن البطولات المُدخلة.</p>`}</div>`;
+  const topn=(o,u)=>Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const t1=topn(sc),t2=topn(ap);
+  ph+=`<div class="panel"><h2>⚽ هدافة المنتخب</h2>${t1.length?`<table class="mini">${t1.map(([n,v],i)=>`<tr><td style="width:30px" class="muted">${i+1}</td><td class="l">${esc(n)}</td><td><b>${v}</b> <span class="muted">هدف</span></td></tr>`).join("")}</table>`:`<p class="muted" style="margin:0">لا بيانات بعد. تظهر من هدافات المباريات المُدخلة لهذا المنتخب.</p>`}</div>`;
+  ph+=`<div class="panel"><h2>🧢 الأكثر مشاركة</h2>${t2.length?`<table class="mini">${t2.map(([n,v],i)=>`<tr><td style="width:30px" class="muted">${i+1}</td><td class="l">${esc(n)}</td><td><b>${v}</b> <span class="muted">مباراة</span></td></tr>`).join("")}</table>`:`<p class="muted" style="margin:0">لا بيانات بعد. تظهر من تشكيلات المباريات المُدخلة لهذا المنتخب.</p>`}</div>`;
+  ph+=`<div class="panel"><h2>🗓️ آخر 5 مباريات</h2>${M.length?M.slice(0,5).map(m=>{const gf=m.me==="home"?m.hg:m.ag,ga=m.me==="home"?m.ag:m.hg,r=gf>ga?"w":gf<ga?"l":"d";return `<div style="display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line,#e5e5e5)"><span class="fm ${r}">${r==="w"?"ف":r==="l"?"خ":"ت"}</span><div style="flex:1"><div>${esc(m.home)} <b>${m.hg} - ${m.ag}</b> ${esc(m.away)}</div><div class="muted" style="font-size:12px">${esc(m.comp)}${m.season?" · "+sl(m.season):""}${m.date?" · "+esc(m.date):""}</div></div></div>`}).join(""):`<p class="muted" style="margin:0">لا مباريات مسجلة.</p>`}</div>`;
+  h=h.includes("@@NATPANELS@@")?h.replace("@@NATPANELS@@",ph):h+ph;
+  const cm=/<div class="panel"><h2>🎽 المدرب<\/h2>[\s\S]*?(?=<div class="panel">)/.exec(h);
+  if(cm){h=h.replace(cm[0],"");const i=h.indexOf('<div class="panel"><h2>اللاعبات');if(i>=0)h=h.slice(0,i)+cm[0]+h.slice(i)}
+  return h;
+}}
 S.lang="ar";try{localStorage.removeItem("dmclang")}catch(_){}
 
 render();
