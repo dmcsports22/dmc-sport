@@ -870,7 +870,8 @@ const emsg=e=>String((e&&(e.message||e.code))||e||"").slice(0,140);
 function visTabs(){return TABS.filter(t=>t[0]==="saisir"||t[0]==="adm"?S.admin:t[0]==="my"?!!S.user:true).map(([k,l])=>[k,l+(k==="adm"&&S.pend.length?" ("+S.pend.length+")":"")])}
 /* العضوية المميزة معطّلة حاليا: التسجيل بالإيميل يكفي. لإعادتها: PREMIUM_ON=true */
 const PREMIUM_ON=false;
-function canSee(){return !!(S.admin||(PREMIUM_ON?S.prem:S.user))}
+const OPEN_ALL=true; /* true = كل التبويبات مفتوحة للجميع. false = يرجع القفل للأعضاء */
+function canSee(){return OPEN_ALL||!!(S.admin||(PREMIUM_ON?S.prem:S.user))}
 function upsell(){
   const p=S.pay||{},wa=String(p.wa||"").replace(/\D/g,""),em=S.user?String(S.user.email||""):"";
   const msg=encodeURIComponent((S.lang==="fr"?"Bonjour, je souhaite activer l'abonnement premium pour le compte : ":S.lang==="en"?"Hello, I would like to activate premium membership for the account: ":"السلام عليكم، بغيت نفعل العضوية المميزة لحساب: ")+em);
