@@ -51,8 +51,10 @@ td.big{font:700 18px var(--display);color:var(--accent)}
 .tag{display:inline-block;background:var(--soft);padding:1px 8px;border-radius:999px;font-size:13px;margin-inline-end:4px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;z-index:20;max-width:90vw}
 .match{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0}
-.score{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;text-align:center}
+.score{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;text-align:center}
 .score .t{font:700 17px var(--display);overflow-wrap:anywhere}
+.score .r.sm{font-size:14px;letter-spacing:0;line-height:1.5;max-width:120px}
+.score .t{overflow-wrap:anywhere}
 .score .r{font:700 26px var(--display);color:var(--accent);letter-spacing:.05em}
 .sc{margin-top:8px;font-size:14px;color:var(--muted);display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .sc div{min-width:0;overflow-wrap:anywhere}
@@ -584,7 +586,7 @@ function vJornees0(){
     if(!m){if(shownAdd)continue;shownAdd=true;h+=`<div class="match"><button class="btn" data-edit="${id}">+ إضافة مباراة ${n} من ${PER}</button></div>`;continue}
     const played=m.hg!=null&&m.ag!=null;
     const side=s=>[...(m.scorers||[]).filter(x=>x.side===s&&x.t!=="og").map(x=>`${x.p}${x.t==="pen"?" (ج)":""}${x.ast&&x.ast.p?" ← "+x.ast.p:""}`),...(m.scorers||[]).filter(x=>x.side!==s&&x.t==="og").map(x=>`${x.p} (ع)`)].join("، ");
-    h+=`<div class="match"><div class="score"><div class="t">${clogo(m.home)}${esc(m.home)}</div><div class="r">${played?`${num(m.hg)} - ${num(m.ag)}`:mstat(m)}</div><div class="t">${clogo(m.away)}${esc(m.away)}</div></div>`;
+    h+=`<div class="match"><div class="score"><div class="t">${clogo(m.home)}${esc(m.home)}</div><div class="r${played?"":" sm"}">${played?`${num(m.hg)} - ${num(m.ag)}`:esc(mstat(m)).replace(" · ","<br>")}</div><div class="t">${clogo(m.away)}${esc(m.away)}</div></div>`;
     h+=minfo(m,!played);h+=luHTML(m);if(canSee())h+=`<div class="sc"><div>${m.hc?`المدرب: ${esc(m.hc)}<br>`:""}${esc(side("h"))}</div><div>${m.ac?`المدرب: ${esc(m.ac)}<br>`:""}${esc(side("a"))}</div></div>`;
     h+=`<button class="btn ghost" data-edit="${id}" style="margin-top:8px">تعديل</button>${S.admin?`<button class="btn ghost" data-lu="m|${id}" style="margin-top:8px;margin-inline-start:6px">التشكيلة</button>`:""}${S.trusted&&!S.admin?`<button class="btn ghost" data-trm="m|${id}" style="margin-top:8px;margin-inline-start:6px">✏️ النتيجة والتوقيت</button>`:""}</div>`;
   }
