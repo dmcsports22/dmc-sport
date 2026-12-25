@@ -53,6 +53,8 @@ td.big{font:700 18px var(--display);color:var(--accent)}
 .match{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0}
 .score{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;text-align:center}
 .score .t{font:700 17px var(--display);overflow-wrap:anywhere}
+[data-ca=team]{cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px;text-decoration-color:rgba(60,100,30,.55)}
+[data-ca=team]:active{opacity:.6}
 .score .r.sm{font-size:14px;letter-spacing:0;line-height:1.5;max-width:120px}
 .score .t{overflow-wrap:anywhere}
 .score .r{font:700 26px var(--display);color:var(--accent);letter-spacing:.05em}
