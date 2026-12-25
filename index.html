@@ -591,8 +591,10 @@ function vJornees0(){
     const played=m.hg!=null&&m.ag!=null;
     const side=s=>[...(m.scorers||[]).filter(x=>x.side===s&&x.t!=="og").map(x=>`${x.p}${x.min?" "+x.min+"'":""}${x.t==="pen"?" (ج)":""}${x.ast&&x.ast.p?" ← "+x.ast.p:""}`),...(m.scorers||[]).filter(x=>x.side!==s&&x.t==="og").map(x=>`${x.p}${x.min?" "+x.min+"'":""} (ع)`)].join("، ");
     const cds=s=>(m.cards||[]).filter(x=>x.side===s).sort((a,b)=>num(a.min)-num(b.min)).map(x=>`${x.c==="r"?"🟥":"🟨"} ${x.p}${x.min?" "+x.min+"'":""}`).join("، ");
-    h+=`<div class="match"><div class="score"><div class="t">${clogo(m.home)}${esc(m.home)}</div><div class="r${played?"":" sm"}">${played?`${num(m.hg)} - ${num(m.ag)}`:esc(mstat(m)).replace(" · ","<br>")}</div><div class="t">${clogo(m.away)}${esc(m.away)}</div></div>`;
-    h+=minfo(m,!played);h+=luHTML(m);if(canSee())h+=`<div class="sc"><div>${m.hc?`المدرب: ${esc(m.hc)}<br>`:""}${esc(side("h"))}${cds("h")?`<br>${esc(cds("h"))}`:""}</div><div>${m.ac?`المدرب: ${esc(m.ac)}<br>`:""}${esc(side("a"))}${cds("a")?`<br>${esc(cds("a"))}`:""}</div></div>`;
+    const open=S.mopen===id;
+    h+=`<div class="match"><div class="score" data-mopen="${esc(id)}" role="button" tabindex="0" style="cursor:pointer"><div class="t">${clogo(m.home)}${esc(m.home)}</div><div class="r${played?"":" sm"}">${played?`${num(m.hg)} - ${num(m.ag)}`:esc(mstat(m)).replace(" · ","<br>")}</div><div class="t">${clogo(m.away)}${esc(m.away)}</div></div>`;
+    h+=minfo(m,!played);h+=`<div data-mopen="${esc(id)}" style="text-align:center;cursor:pointer;color:var(--accent,#4b7a1f);font-size:13px;padding:4px 0">${open?"▲ إخفاء التفاصيل":"▼ تفاصيل المباراة"}</div>`;if(!open){h+=`</div>`;continue}
+    h+=luHTML(m);if(canSee())h+=`<div class="sc"><div>${m.hc?`المدرب: ${esc(m.hc)}<br>`:""}${esc(side("h"))}${cds("h")?`<br>${esc(cds("h"))}`:""}</div><div>${m.ac?`المدرب: ${esc(m.ac)}<br>`:""}${esc(side("a"))}${cds("a")?`<br>${esc(cds("a"))}`:""}</div></div>`;
     h+=`<button class="btn ghost" data-edit="${id}" style="margin-top:8px">تعديل</button>${S.admin?`<button class="btn ghost" data-lu="m|${id}" style="margin-top:8px;margin-inline-start:6px">التشكيلة</button>`:""}${S.trusted&&!S.admin?`<button class="btn ghost" data-trm="m|${id}" style="margin-top:8px;margin-inline-start:6px">✏️ النتيجة والتوقيت</button>`:""}</div>`;
   }
   h+=`<p class="muted">(ج) ركلة جزاء، (ع) هدف في مرماها.</p>`;
@@ -2942,6 +2944,13 @@ function _natData(c){
   if(cm){h=h.replace(cm[0],"");const i=h.indexOf('<div class="panel"><h2>اللاعبات');if(i>=0)h=h.slice(0,i)+cm[0]+h.slice(i)}
   return h;
 }}
+
+/* بطاقات المباريات مختصرة: ضغط على المباراة يفتح/يغلق التفاصيل */
+document.addEventListener("click",e=>{
+  const b=e.target.closest&&e.target.closest("[data-mopen]");if(!b)return;
+  if(e.target.closest("[data-nm],[data-nmt],[data-nmc],a,button,input,select"))return;
+  const id=b.dataset.mopen,y=scrollY;S.mopen=S.mopen===id?null:id;render();scrollTo(0,y);
+});
 S.lang="ar";try{localStorage.removeItem("dmclang")}catch(_){}
 
 render();
