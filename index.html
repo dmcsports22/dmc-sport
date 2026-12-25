@@ -2478,14 +2478,24 @@ document.addEventListener("submit",async e=>{
 document.addEventListener("click",async e=>{
   const b=e.target.closest&&e.target.closest("[data-nwshare]");if(!b)return;
   const n=(S.news||[]).find(x=>x.id===b.dataset.nwshare);if(!n)return;
-  const url="https://dmcsport.ma/#news-"+encodeURIComponent(n.id);
+  const url="https://dmcsport.ma/?n="+encodeURIComponent(n.id)+"#news-"+encodeURIComponent(n.id);
   try{if(navigator.share){await navigator.share({title:n.title,text:n.title,url});return}}catch(err){if(err&&err.name==="AbortError")return}
   try{await navigator.clipboard.writeText(n.title+"\n"+url);toast("تم نسخ الرابط ✓")}catch(_){prompt("انسخ الرابط",url)}
 });
+function _deepId(){
+  let m=/^#news-(.+)$/.exec(location.hash||"");if(m)try{return decodeURIComponent(m[1])}catch(_){return m[1]}
+  const q=new URLSearchParams(location.search).get("n");return q||"";
+}
+let _deepTry={};
+async function _deepFetch(id){
+  if(_deepTry[id])return;_deepTry[id]=1;
+  try{const r=await sb.from("news").select("*").eq("id",id).maybeSingle();
+    if(r&&r.data){S.news=[...(S.news||[]),r.data].sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));render()}}catch(_){}
+}
 function openNewsFromHash(){
-  const m=/^#news-(.+)$/.exec(location.hash||"");if(!m||!(S.news||[]).length)return false;
-  const id=decodeURIComponent(m[1]);if(!S.news.some(x=>x.id===id))return false;
-  history.replaceState(null,"",location.pathname+location.search);S.tab="news";S.nwOpen=id;S.pl=null;S.club=null;S.cp=null;S.xt=null;return true;
+  const id=_deepId();if(!id||!(S.news||[]).length)return false;
+  if(!S.news.some(x=>x.id===id)){_deepFetch(id);return false}
+  history.replaceState(null,"",location.pathname);S.tab="news";S.nwOpen=id;S.pl=null;S.club=null;S.cp=null;S.xt=null;return true;
 }
 {const _r=render;render=function(){let c=false;try{c=openNewsFromHash()}catch(_){}_r();if(c)try{scrollTo(0,0)}catch(_){}}}
 
