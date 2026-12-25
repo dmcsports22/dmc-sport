@@ -1236,7 +1236,7 @@ function vComp(){
     const teams=[...new Set(S.cmatches.filter(m=>m.comp===c.id).flatMap(m=>[m.home,m.away]))].sort();
     h+=`<datalist id="dl-ct">${teams.map(t=>`<option value="${esc(t)}">`).join("")}</datalist>`;
     h+=`<form class="panel grid" data-cform="m"><h2 style="grid-column:1/-1">${e?"تعديل مباراة":"إضافة مباراة"}: ${esc(c.name)}${groups.length?" · "+esc(S.cgroup):""} · ${sl(S.cseason)}</h2><label>الجولة<input name="round" type="number" min="1" required value="${e?num(e.round):(S.cround||1)}"></label><label>التاريخ<input name="date" type="date" value="${e?esc(e.date||""):""}"></label><label>التوقيت<input name="time" type="time" value="${e?esc(e.time||""):""}"></label><label style="grid-column:1/-1">الملعب<input name="venue" maxlength="80" value="${e?esc(e.venue||""):""}"></label><label>صاحب الأرض<input name="home" list="dl-ct" required value="${e?esc(e.home):""}"></label><label>الضيف<input name="away" list="dl-ct" required value="${e?esc(e.away):""}"></label><label>أهداف صاحب الأرض<input name="hg" type="number" min="0" placeholder="فارغ = لم تُلعب" value="${e&&playedM(e)?num(e.hg):""}"></label><label>أهداف الضيف<input name="ag" type="number" min="0" value="${e&&playedM(e)?num(e.ag):""}"></label><div style="grid-column:1/-1"><button class="btn" type="submit">حفظ</button>${e?` <button type="button" class="btn ghost" data-ca="ccancel">إلغاء</button> <button type="button" class="btn red" data-ca="cdel" data-id="${esc(e.id)}">حذف</button>`:""}</div></form>`;
-    h+=`<form class="panel grid" data-cform="comp"><h2 style="grid-column:1/-1">إضافة منافسة جديدة</h2><label>الاسم<input name="name" required maxlength="100"></label><label>النوع<select name="kind"><option value="football">كرة القدم</option><option value="futsal">فوتسال</option></select></label><label style="grid-column:1/-1">الأشطر/المجموعات (اختياري، افصلها بفاصلة)<input name="groups" placeholder="شطر الشمال، شطر الجنوب"></label><div><button class="btn" type="submit">إضافة</button></div></form>`;
+    h+=`<form class="panel grid" data-cform="comp"><h2 style="grid-column:1/-1">إضافة منافسة جديدة</h2><label>الاسم<input name="name" required maxlength="100"></label><label>النوع<select name="kind"><option value="football">كرة القدم</option><option value="futsal">فوتسال</option></select></label><label>التصنيف<select name="cat"><option value="">بطولة محلية</option><option value="arab">بطولة عربية</option><option value="africa">بطولة إفريقية</option><option value="world">بطولة عالمية</option></select></label><label style="grid-column:1/-1">الأشطر/المجموعات (اختياري، افصلها بفاصلة)<input name="groups" placeholder="شطر الشمال، شطر الجنوب"></label><div><button class="btn" type="submit">إضافة</button></div></form>`;
   }
   return h;
 }
@@ -1272,7 +1272,7 @@ document.addEventListener("submit",async e=>{
     }else if(k==="comp"){
       const name=d.name.trim();if(!name)return;
       const groups=(d.groups||"").split(/[,،]/).map(x=>x.trim()).filter(Boolean);
-      await w(()=>S.db.doc("comps/"+slug(name)).set({name,kind:d.kind,groups}));
+      await w(()=>S.db.doc("comps/"+slug(name)).set({name,kind:d.kind,groups,cat:d.cat||""}));S.cm=slug(name);
       toast("تمت إضافة المنافسة ✓");f.reset();
     }
   }catch(_){}
@@ -1549,11 +1549,13 @@ addEventListener("scroll",()=>{clearTimeout(S._nst);S._nst=setTimeout(navSave,40
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")navSave()});
 addEventListener("pagehide",navSave);
 const NCOMPS=[["w2","القسم الثاني للسيدات"],["wam","قسم الهواة للسيدات"],["fut1","القسم الأول للفوتسال سيدات"],["fut2","القسم الثاني للفوتسال سيدات"]];
-const NSUB_COMP=[["res","النتائج",{csub:"res"}],["tab","الترتيب",{csub:"tab"}],["stats","الإحصائيات",{csub:"stats"}],["teams","الفرق",{csub:"teams"}]];
+const NSUB_COMP=[["res","النتائج",{csub:"res"}],["tab","الترتيب",{csub:"tab"}],["stats","الإحصائيات",{csub:"stats"}],["prof","🏆 بروفيل البطولة",{csub:"prof"}],["teams","الفرق",{csub:"teams"}]];
+const NCATS=[["arab","البطولات العربية"],["africa","البطولات الإفريقية"],["world","البطولات العالمية"]];
 function navDef(){
   const L=[{id:"news",l:"الأخبار",go:{tab:"news"}},
-    {id:"d1",l:"القسم الأول للسيدات",subs:[["res","النتائج",{tab:"jornees"}],["tab","الترتيب",{tab:"clubs"}],["sc","الهدافات",{tab:"buteuses"}],["as","التمريرات الحاسمة",{tab:"d1as"}],["st","الإحصائيات",{tab:"d1st"}],["tm","الفرق",{tab:"equipes"}]]},
+    {id:"d1",l:"القسم الأول للسيدات",subs:[["res","النتائج",{tab:"jornees"}],["tab","الترتيب",{tab:"clubs"}],["sc","الهدافات",{tab:"buteuses"}],["as","التمريرات الحاسمة",{tab:"d1as"}],["st","الإحصائيات",{tab:"d1st"}],["pf","🏆 بروفيل البطولة",{tab:"d1prof"}],["tm","الفرق",{tab:"equipes"}]]},
     ...NCOMPS.map(([id,l])=>({id,l,comp:id,subs:NSUB_COMP})),
+    ...NCATS.map(([k,l])=>({id:"c_"+k,l,catx:k,subs:NSUB_COMP})),
     {id:"nt",l:"المنتخب المغربي",subs:[["res","النتائج",{tab:"nt"}],["st","إحصائيات وأرقام",{tab:"ntst"}],["co","المدربين",{tab:"ntco"}],["pl","اللاعبات",{tab:"ntpl"}]]},
     {id:"join",l:"إنضم إلينا",go:{tab:"join"}}];
   if(S.user)L.push({id:"my",l:"مساهمة",go:{tab:"my"}});
@@ -1562,9 +1564,11 @@ function navDef(){
 }
 function navCur(){
   const t=S.tab;
-  const m={jornees:["d1","res"],clubs:["d1","tab"],buteuses:["d1","sc"],d1as:["d1","as"],d1st:["d1","st"],coachs:["d1","st"],etrangeres:["d1","st"],records:["d1","st"],equipes:["d1","tm"],
+  const m={jornees:["d1","res"],clubs:["d1","tab"],buteuses:["d1","sc"],d1as:["d1","as"],d1st:["d1","st"],d1prof:["d1","pf"],coachs:["d1","st"],etrangeres:["d1","st"],records:["d1","st"],equipes:["d1","tm"],
     nt:["nt","res"],ntst:["nt","st"],ntan:["nt","st"],ntco:["nt","co"],ntpl:["nt","pl"],ntprof:["nt","res"],news:["news",""],join:["join",""],my:["my",""],adm:["adm","adm"],saisir:["adm","in"]};
-  if(t==="comp")return {id:NCOMPS.some(x=>x[0]===S.cm)?S.cm:"w2",sub:["res","tab","stats","teams"].includes(S.csub)?S.csub:"res"};
+  if(t==="comp"){const cc=(S.comps||[]).find(x=>x.id===S.cm),sb=["res","tab","stats","prof","teams"].includes(S.csub)?S.csub:"res";
+    if(cc&&cc.cat)return {id:"c_"+cc.cat,sub:sb};if(S.cm==="__none"&&S.ccat)return {id:"c_"+S.ccat,sub:sb};
+    return {id:NCOMPS.some(x=>x[0]===S.cm)?S.cm:"w2",sub:sb}}
   const r=m[t]||["",""];return {id:r[0],sub:r[1]};
 }
 const NLOCK={d1:["sc","st"],nt:["res","st","co","pl"]};
@@ -1573,6 +1577,7 @@ function navGo(it,sub){
   const prevComp=S.cm;
   S.pl=null;S.cp=null;S.club=null;S.ct=null;S.edit=null;S.open=null;
   if(it.comp){S.tab="comp";S.cm=it.comp;S.csub=g.csub;if(prevComp!==it.comp){S.cround=null;S.cgroup="";S.cedit=null}}
+  else if(it.catx){S.tab="comp";S.ccat=it.catx;const l=(S.comps||[]).filter(x=>x.cat===it.catx);if(!l.some(x=>x.id===S.cm)){S.cm=l[0]?l[0].id:"__none";S.cround=null;S.cgroup="";S.cedit=null}S.csub=g.csub}
   else S.tab=g.tab;
   render();scrollTo(0,0);
 }
@@ -1665,6 +1670,7 @@ function compTeamsHtml(c){
   if(!c)return _vn();
   if(S.ct)return _vn();
   if(S.csub==="stats")return compStatsHtml(c);
+  if(S.csub==="prof")return compProfileHtml(c);
   if(S.csub==="teams")return compTeamsHtml(c);
   let h=_vn();
   h=h.replace(/<div class="bar"[^>]*>(?:(?!<\/div>).)*?data-ca="(?:comp|sub)"(?:(?!<\/div>).)*?<\/div>/g,"");
@@ -2827,6 +2833,71 @@ let _fixNTdone=false;
     try{await S.db.doc("players/"+q.id).update(up);n++}catch(_){}}
     if(n)toast("تم تصحيح فريق "+n+" لاعبة (الإحصائيات سليمة)")})();
 }catch(_){}}}
+
+/* =================== بروفيل البطولة + البطولات العربية/الإفريقية/العالمية =================== */
+function stdOf(ms){const T={};const r=n=>T[n]??={club:n,p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0};
+  ms.filter(playedM).forEach(m=>{const h=r(m.home),a=r(m.away),x=num(m.hg),y=num(m.ag);h.p++;a.p++;h.gf+=x;h.ga+=y;a.gf+=y;a.ga+=x;
+    if(x>y){h.w++;h.pts+=3;a.l++}else if(x<y){a.w++;a.pts+=3;h.l++}else{h.d++;a.d++;h.pts++;a.pts++}});
+  return Object.values(T).sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf)}
+const _kpi=(l,v)=>`<div class="panel" style="margin:0;text-align:center"><div class="muted">${l}</div><div class="big">${v}</div></div>`;
+const _brd=(t,rows,unit)=>rows.length?`<div class="panel"><h2>${t}</h2><table class="mini">${rows.map((r,i)=>`<tr><td style="width:30px" class="muted">${r.rk||i+1}</td><td class="l">${esc(r.name)}${r.sub?` <span class="muted">${esc(r.sub)}</span>`:""}</td><td><b>${r.v}</b> <span class="muted">${unit||""}</span></td></tr>`).join("")}</table></div>`:"";
+function _rank(list){let last=null,rk=0;return list.map((r,i)=>{if(r.v!==last){rk=i+1;last=r.v}return {...r,rk}})}
+function compProfileHtml(c){
+  const all=S.cmatches.filter(m=>m.comp===c.id),pl=all.filter(playedM);
+  const seasons=[...new Set(all.map(m=>m.season))].filter(Boolean).sort();
+  let h=`<div class="panel" style="text-align:center"><h2 style="margin:0">🏆 ${esc(c.name)}</h2><div class="muted">${kindAr(c.kind)}${seasons.length?" · من "+sl(seasons[0])+" إلى "+sl(seasons[seasons.length-1]):""}</div></div>`;
+  if(!pl.length)return h+`<div class="empty">لا توجد مباريات مُدخلة لهذه البطولة بعد.${S.admin?" أضفها من تبويب النتائج.":""}</div>`;
+  const goals=pl.reduce((s,m)=>s+num(m.hg)+num(m.ag),0),teams=new Set(pl.flatMap(m=>[m.home,m.away]));
+  const hw=pl.filter(m=>num(m.hg)>num(m.ag)).length,dr=pl.filter(m=>num(m.hg)===num(m.ag)).length,aw=pl.length-hw-dr;
+  h+=`<div class="grid" style="margin:10px 0">${_kpi("المواسم",seasons.length)}${_kpi("المباريات",pl.length)}${_kpi("الأهداف",goals)}${_kpi("معدل الأهداف",(goals/pl.length).toFixed(2))}${_kpi("الفرق المشاركة",teams.size)}</div>`;
+  h+=`<div class="note">فوز أصحاب الأرض ${Math.round(hw*100/pl.length)}% · تعادل ${Math.round(dr*100/pl.length)}% · فوز الضيوف ${Math.round(aw*100/pl.length)}%</div>`;
+  const groups=c.groups||[],titles={};
+  const rows=seasons.map(k=>{const ms=all.filter(m=>m.season===k),p=ms.filter(playedM),done=ms.length>0&&p.length===ms.length;
+    const g=p.reduce((s,m)=>s+num(m.hg)+num(m.ag),0);let lead="";
+    if(groups.length){lead=groups.map(gr=>{const t=stdOf(ms.filter(m=>m.group===gr))[0];return t?gr.replace("شطر ","")+": "+t.club:""}).filter(Boolean).join(" · ")}
+    else{const t=stdOf(ms)[0];lead=t?t.club:"";if(t&&done)titles[t.club]=(titles[t.club]||0)+1}
+    return `<tr><td>${sl(k)}</td><td>${p.length}</td><td>${g}</td><td class="l">${esc(lead)||"—"}${lead&&!done?` <span class="muted">(جارٍ)</span>`:""}</td></tr>`}).join("");
+  h+=`<div class="panel"><h2>المواسم</h2><div class="tbl"><table class="fit2"><thead><tr><th>الموسم</th><th>مباريات</th><th>أهداف</th><th class="l">${groups.length?"متصدرو الأشطر":"البطل / المتصدر"}</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+  if(!groups.length)h+=_brd("🏆 الأكثر تتويجا",_rank(Object.entries(titles).map(([n,v])=>({name:n,v})).sort((a,b)=>b.v-a.v).slice(0,10)),"لقب");
+  const sc={};pl.forEach(m=>{[[m.sh,m.home],[m.sa,m.away]].forEach(([l,t])=>(l||[]).forEach(x=>{if(!x||!x.p)return;const o=sc[x.p]??={n:x.p,g:0,t};o.g+=num(x.n)||1;o.t=t}))});
+  h+=_brd("⚽ أفضل الهدافات (كل المواسم)",_rank(Object.values(sc).sort((a,b)=>b.g-a.g).slice(0,10).map(o=>({name:o.n,sub:o.t,v:o.g}))),"هدف");
+  const big=[...pl].sort((a,b)=>Math.abs(num(b.hg)-num(b.ag))-Math.abs(num(a.hg)-num(a.ag))||(num(b.hg)+num(b.ag))-(num(a.hg)+num(a.ag)))[0];
+  const most=[...pl].sort((a,b)=>(num(b.hg)+num(b.ag))-(num(a.hg)+num(a.ag)))[0];
+  const ln=m=>`${esc(m.home)} ${num(m.hg)} - ${num(m.ag)} ${esc(m.away)} <span class="muted">${sl(m.season)}</span>`;
+  h+=`<div class="panel"><h2>أرقام مميزة</h2><table class="mini"><tr><td class="muted">أكبر فوز</td><td class="l">${ln(big)}</td></tr><tr><td class="muted">أكثر المباريات أهدافا</td><td class="l">${ln(most)}</td></tr></table></div>`;
+  return h;
+}
+VIRT.d1prof=()=>{
+  const ST=(S.ST||[]).filter(x=>SEASONS.includes(x.season)),by={};ST.forEach(x=>(by[x.season]??=[]).push(x));
+  const seasons=SEASONS.filter(k=>by[k]);
+  let h=`<div class="panel" style="text-align:center"><h2 style="margin:0">🏆 الدوري المغربي للسيدات، القسم الأول</h2><div class="muted">من ${seasons.length?sl(seasons[0]):""} إلى ${seasons.length?sl(seasons[seasons.length-1]):""}</div></div>`;
+  if(!seasons.length)return h+`<div class="empty">لا توجد بيانات بعد.</div>`;
+  const sorted=k=>by[k].slice().sort((a,b)=>num(b.pts)-num(a.pts)||(num(b.gf)-num(b.ga))-(num(a.gf)-num(a.ga))||num(b.gf)-num(a.gf));
+  const champ=k=>{const t=(S.titles||[]).find(x=>x.season===k);return t?t.club:(sorted(k)[0]||{}).club||""};
+  const totG=seasons.reduce((s,k)=>s+by[k].reduce((a,x)=>a+num(x.gf),0),0),totM=Math.round(seasons.reduce((s,k)=>s+by[k].reduce((a,x)=>a+num(x.p),0),0)/2);
+  h+=`<div class="grid" style="margin:10px 0">${_kpi("المواسم",seasons.length)}${_kpi("المباريات",totM)}${_kpi("الأهداف",totG)}${_kpi("معدل الأهداف",totM?(totG/totM).toFixed(2):"-")}</div>`;
+  const rows=seasons.map(k=>{const g=by[k].reduce((a,x)=>a+num(x.gf),0),m=Math.round(by[k].reduce((a,x)=>a+num(x.p),0)/2);
+    return `<tr><td>${sl(k)}</td><td>${by[k].length}</td><td>${m}</td><td>${g}</td><td class="l">${esc(champ(k))}${k===NEW?` <span class="muted">(جارٍ)</span>`:""}</td></tr>`}).join("");
+  h+=`<div class="panel"><h2>المواسم</h2><div class="tbl"><table class="fit2"><thead><tr><th>الموسم</th><th>أندية</th><th>مباريات</th><th>أهداف</th><th class="l">البطل / المتصدر</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+  const tc={};seasons.filter(k=>k!==NEW).forEach(k=>{const c=champ(k);if(c)tc[c]=(tc[c]||0)+1});
+  h+=_brd("🏆 الأكثر تتويجا في هذه الفترة",_rank(Object.entries(tc).map(([n,v])=>({name:n,v})).sort((a,b)=>b.v-a.v)),"لقب");
+  const best=(f,asc,n=5)=>_rank(ST.filter(x=>num(x.p)>=10).map(x=>({name:x.club,sub:sl(x.season),v:f(x)})).sort((a,b)=>asc?a.v-b.v:b.v-a.v).slice(0,n));
+  h+=_brd("أعلى رصيد نقاط في موسم",best(x=>num(x.pts)),"نقطة")+_brd("أقوى هجوم في موسم",best(x=>num(x.gf)),"هدف")+_brd("أقوى دفاع في موسم",best(x=>num(x.ga),true),"هدف مستقبل");
+  const top=_rank(S.P.filter(p=>total(p,"all")>0).map(p=>({p,v:total(p,"all")})).sort((a,b)=>b.v-a.v).slice(0,10).map(o=>({name:o.p.nameAr||o.p.name,sub:o.p.club||"",v:o.v})));
+  h+=_brd("⚽ أفضل الهدافات (كل المواسم)",top,"هدف");
+  return h;
+};
+/* واجهة البطولات العربية/الإفريقية/العالمية */
+{const _vc9=vComp;vComp=function(){
+  const cc=(S.comps||[]).find(x=>x.id===S.cm),cat=(cc&&cc.cat)||(S.cm==="__none"?S.ccat:"");
+  if(!cat||S.ct)return _vc9();
+  const nm=(NCATS.find(x=>x[0]===cat)||[])[1]||"",list=(S.comps||[]).filter(x=>x.cat===cat);
+  const chips=list.length?`<div class="bar" style="overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px">${list.map(x=>`<button class="btn ${x.id===S.cm?"":"ghost"}" data-ca="comp" data-id="${esc(x.id)}" style="flex:none;white-space:nowrap">${esc(x.name)}</button>`).join("")}</div>`:"";
+  if(!cc||cc.cat!==cat)return `<div class="panel"><h2>${esc(nm)}</h2><p class="muted">لا توجد بطولات في هذا القسم بعد.${S.admin?" أضف أول بطولة من الاستمارة أسفله.":""}</p></div>`+(S.admin?`<form class="panel grid" data-cform="comp"><h2 style="grid-column:1/-1">➕ إضافة بطولة (${esc(nm)})</h2><label>الاسم<input name="name" required maxlength="100"></label><label>النوع<select name="kind"><option value="football">كرة القدم</option><option value="futsal">فوتسال</option></select></label><input type="hidden" name="cat" value="${cat}"><label style="grid-column:1/-1">المجموعات (اختياري، افصل بفاصلة)<input name="groups"></label><button class="btn" style="grid-column:1/-1">إضافة</button></form>`:"");
+  let h=_vc9();
+  h=h.replace('<option value="'+cat+'">','<option value="'+cat+'" selected>');
+  return `<div class="panel" style="padding:8px 12px"><b>${esc(nm)}</b></div>`+chips+h;
+}}
 S.lang="ar";try{localStorage.removeItem("dmclang")}catch(_){}
 
 render();
