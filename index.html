@@ -2106,14 +2106,16 @@ document.addEventListener("submit",async e=>{
 /* ================= فرق خارجية (خارج البطولات الموجودة) ================= */
 const xTeams=()=>(S.clubinfo||[]).filter(c=>c.ext&&(c.ar||c.key)).sort((a,b)=>String(a.ar||a.key).localeCompare(String(b.ar||b.key),"ar"));
 function xBack(){return `<button class="btn ghost" data-xtb="1">‹ كل الفرق</button>`}
+const _inSquad=(id,nm)=>{const q=(S.players||[]).find(x=>x.id===id);return !!(q&&(q.nteams||[]).includes(nm))};
 function vXTeam(){
   const c=(S.clubinfo||[]).find(x=>x.id===S.xt);if(!c){return xBack()+`<div class="empty">جاري التحميل…</div>`}
   const nm=c.ar||c.key;
-  const ps=S.P.filter(p=>p.club===nm||p.club===c.key||Object.values(p.seasons||{}).some(x=>x.club===nm));
+  const _nk=[nm,c.country].filter(Boolean).map(_nm);
+  const ps=S.P.filter(p=>p.club===nm||p.club===c.key||Object.values(p.seasons||{}).some(x=>x.club===nm)||(c.nat&&_inSquad(p.id,nm)));
   const moves=[];S.P.forEach(p=>(p.history||[]).forEach(x=>{if(x.from===nm||x.to===nm)moves.push({p,x})}));
   const lg=c.logo&&String(c.logo).startsWith("data:image/")?`<img src="${esc(c.logo)}" alt="" width="96" height="96" style="width:96px;height:96px;object-fit:contain;border-radius:50%;background:#fff;border:3px solid rgba(255,255,255,.85)">`:`<div style="width:96px;height:96px;border-radius:50%;background:rgba(255,255,255,.2);display:grid;place-items:center;font-size:44px">🛡️</div>`;
   let h=xBack()+`<div class="panel" style="padding:0;overflow:hidden"><div style="background:linear-gradient(160deg,#16301a,#3f6a1d);color:#fff;padding:22px 16px;text-align:center">${lg}<h2 style="margin:10px 0 2px;color:#fff;font-size:24px">${esc(nm)}</h2>${c.lat?`<div dir="auto" style="opacity:.85">${esc(c.lat)}</div>`:""}${c.country?`<div style="margin-top:8px;opacity:.9">${flag(c.country)} ${esc(c.country)}</div>`:""}</div><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:12px">${statTile(ps.length,"لاعبات")}${statTile(moves.length,"انتقالات")}</div></div>`;
-  h+=`<div class="panel"><h2>اللاعبات (${ps.length})</h2>${ps.length?`<table class="mini">${ps.map(p=>`<tr class="row" data-xtp="${esc(p.id)}"><td>${avatar(p,34)}</td><td class="l">${esc(p.nameAr||p.name)}</td><td class="l muted">${esc(p.pos||"")}</td></tr>`).join("")}</table>`:`<span class="muted">لا لاعبات بعد. أضف لاعبة واختر هذا الفريق.</span>`}</div>`;
+  h+=`<div class="panel"><h2>اللاعبات (${ps.length})</h2>${ps.length?`<table class="mini">${ps.map(p=>`<tr class="row" data-xtp="${esc(p.id)}"><td>${avatar(p,34)}</td><td class="l">${esc(p.nameAr||p.name)}</td><td class="l muted">${esc(p.pos||"")}</td>${c.nat&&p.club&&p.club!==nm?`<td class="l muted" style="font-size:12px">${esc(p.club)}</td>`:""}${S.admin&&c.nat&&_inSquad(p.id,nm)?`<td><button class="btn ghost" data-xtrm="${esc(p.id)}" data-xtn="${esc(nm)}" style="padding:2px 8px">✕</button></td>`:""}</tr>`).join("")}</table>`:`<span class="muted">لا لاعبات بعد. أضف لاعبة واختر هذا الفريق.</span>`}</div>`;
   h+=`<div class="panel"><h2>🔁 الانتقالات</h2>${moves.length?moves.map(({p,x})=>`<div style="padding:8px 0;border-top:1px solid var(--line,#e5e5e5)"><b>${esc(p.nameAr||p.name)}</b> <span class="muted">${esc(sl(x.season||""))}</span><br>${esc(x.from||"-")} ← ${esc(x.to||"-")}</div>`).join(""):`<span class="muted">لا انتقالات مسجلة.</span>`}</div>`;
   h+=newsPanel(newsAbout([nm,c.lat]),"فريق "+nm);
   if(S.admin)h+=`<div class="panel"><button class="btn red" data-xtdel="${esc(c.id)}">حذف هذا الفريق</button></div>`;
@@ -2625,7 +2627,7 @@ setTimeout(()=>{try{gsMount()}catch(_){}},300);
   const h=_vx();const c=(S.clubinfo||[]).find(x=>x.id===S.xt);if(!c||!c.ext)return h;
   const nm=c.ar||c.key,cs=(S.coachinfo||[]).filter(x=>x.club===nm);
   let add=`<div class="panel"><h2>🎽 المدرب</h2>${cs.length?cs.map(x=>`<div style="padding:6px 0"><b><span>${esc(x.name)}</span></b></div>`).join(""):`<p class="muted" style="margin:0">غير مسجل.</p>`}${S.admin?`<form class="grid" data-xqc="${esc(nm)}" style="margin-top:8px"><label>اسم المدرب<input name="name" required></label><label>&nbsp;<button class="btn">إضافة المدرب</button></label></form>`:""}</div>`;
-  if(S.admin)add+=`<div class="panel"><h2>⚽ إضافة لاعبة لهذا الفريق</h2><form class="grid" data-xqp="${esc(nm)}"><label>الاسم<input name="name" required></label><label>المركز<select name="pos"><option value="">-</option>${POS.map(x=>`<option>${x}</option>`).join("")}</select></label><label>تاريخ الميلاد<input name="birth" type="date"></label><label>الرقم<input name="num" type="number" min="1" max="99"></label><label>&nbsp;<button class="btn">إضافة</button></label></form></div>`;
+  if(S.admin)add+=`<div class="panel"><h2>⚽ إضافة لاعبة لهذا الفريق</h2><form class="grid" data-xqp="${esc(nm)}"><label>الاسم (اختر من الاقتراحات)<input name="name" required list="dl-xqp" autocomplete="off"></label><label>المركز<select name="pos"><option value="">-</option>${POS.map(x=>`<option>${x}</option>`).join("")}</select></label><label>تاريخ الميلاد<input name="birth" type="date"></label><label>الرقم<input name="num" type="number" min="1" max="99"></label><label>&nbsp;<button class="btn">إضافة</button></label></form></div>`;
   const i=h.lastIndexOf('<div class="panel"><button class="btn red" data-xtdel');
   return i>=0?h.slice(0,i)+add+h.slice(i):h+add;
 }}
@@ -2636,7 +2638,15 @@ document.addEventListener("submit",async e=>{
     if(fc){const club=f.dataset.xqc,id=slug(name),ex=(S.coachinfo||[]).find(x=>x.id===id)||{};
       await w(()=>S.db.doc("coachinfo/"+id).set({name,birth:ex.birth||"",nat:ex.nat||"",prev:ex.prev||"",full:ex.full||"",lat:ex.lat||"",photo:ex.photo||"",club,clubCat:"سيدات"}));toast("أُضيف المدرب ✓");f.reset()}
     else{const club=f.dataset.xqp,id=rid(name),info={club};if(d.pos)info.pos=d.pos;if(d.birth)info.birth=d.birth;if(d.num)info.num=num(d.num);
-      if(S.players.some(p=>p.id===id))await w(()=>S.db.doc("players/"+id).update(info));else await w(()=>S.db.doc("players/"+id).set({name,nameAr:name,nationality:(((S.clubinfo||[]).find(x=>x.ext&&(x.ar===club||x.key===club))||{}).nat?club:""),seasons:{},...info}));
+      const exP=S.players.find(p=>p.id===id||(p.nameAr||p.name)===name),isNat=!!((S.clubinfo||[]).find(x=>x.ext&&(x.ar===club||x.key===club))||{}).nat;
+      if(isNat){
+        const up={nteams:[...new Set([...(exP&&exP.nteams||[]),club])]};
+        if(!exP||!exP.nationality)up.nationality=club;
+        else if(_nm(exP.nationality)!==_nm(club)&&confirm("جنسية هذه اللاعبة الآن: "+exP.nationality+"\nنبدلوها إلى: "+club+" ؟\n(لاعبة المنتخب خاصها جنسية المنتخب)"))up.nationality=club;
+        if(exP){if(d.pos&&!exP.pos)up.pos=d.pos;if(d.num&&!exP.num)up.num=num(d.num);if(d.birth&&!exP.birth)up.birth=d.birth;await w(()=>S.db.doc("players/"+exP.id).update(up))}
+        else await w(()=>S.db.doc("players/"+id).set({name,nameAr:name,seasons:{},club,...info,...up}));
+      }
+      else if(exP)await w(()=>S.db.doc("players/"+exP.id).update(info));else await w(()=>S.db.doc("players/"+id).set({name,nameAr:name,nationality:"",seasons:{},...info}));
       toast("أُضيفت اللاعبة ✓");f.reset()}
   }catch(_){toast("تعذّر الحفظ")}
 });
@@ -2758,6 +2768,19 @@ function linkInNews(){
   art.dataset.nmDone=S.nwOpen+"|"+(S.players||[]).length;
 }
 {const _r=render;render=function(){_r();try{linkInNews()}catch(_){}}}
+
+/* اقتراحات لاعبات مسجلات في نموذج إضافة لاعبة لفريق/منتخب */
+{const _r2=render;render=function(){_r2();try{
+  if(!document.querySelector("form[data-xqp]"))return;
+  let d=document.getElementById("dl-xqp");if(!d){d=document.createElement("datalist");d.id="dl-xqp";document.body.appendChild(d)}
+  d.innerHTML=(S.players||[]).map(p=>{const n=p.nameAr||p.name;return n?`<option value="${esc(n)}" label="${esc((p.club||"")+(p.nationality?" · "+p.nationality:""))}"></option>`:""}).join("");
+}catch(_){}}}
+
+document.addEventListener("click",async e=>{
+  const b=e.target.closest&&e.target.closest("[data-xtrm]");if(!b||!S.admin)return;
+  const q=S.players.find(x=>x.id===b.dataset.xtrm),n=b.dataset.xtn;if(!q||!confirm("إزالة اللاعبة من لائحة "+n+"؟ (تبقى مسجلة في التطبيق)"))return;
+  try{await w(()=>S.db.doc("players/"+q.id).update({nteams:(q.nteams||[]).filter(x=>x!==n)}));toast("تمت الإزالة")}catch(_){toast("تعذّر الحفظ")}
+});
 S.lang="ar";try{localStorage.removeItem("dmclang")}catch(_){}
 
 render();
