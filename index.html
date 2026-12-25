@@ -52,7 +52,7 @@ td.big{font:700 18px var(--display);color:var(--accent)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;z-index:20;max-width:90vw}
 .match{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0}
 .score{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;text-align:center}
-.score .t{font:700 17px var(--display);overflow-wrap:anywhere}
+.score .t{font:600 14px/1.35 var(--display);overflow-wrap:anywhere}
 [data-ca=team]{cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px;text-decoration-color:rgba(60,100,30,.55)}
 [data-ca=team]:active{opacity:.6}
 .score .r.sm{font-size:14px;letter-spacing:0;line-height:1.5;max-width:120px}
@@ -545,7 +545,8 @@ function editor(){
   const roster=n=>S.P.filter(p=>inClub(p,n)).sort((a,b)=>a.name.localeCompare(b.name,"ar"));
   const goalsFor=s=>d.scorers.filter(x=>(x.side===s&&x.t!=="og")||(x.side!==s&&x.t==="og")).length;
   const chips=(side,name)=>name?`<div class="chips">${roster(name).map(p=>`<button type="button" class="chip" data-chip="${side}|${esc(p.id)}">${esc(p.name)}</button>`).join("")||`<span class="muted">لا لاعبات في هذا الفريق. أضفهن من تبويب «الفرق» أو اكتب الاسم أدناه.</span>`}</div><div class="bar" style="margin-top:6px"><input data-free="${side}" list="dl-players" placeholder="لاعبة أخرى" style="flex:1"><button type="button" class="btn ghost" data-addfree="${side}">+</button></div>`:`<span class="muted">اختر الفريق أولاً.</span>`;
-  const tags=d.scorers.map((s,i)=>`<span class="gtag ${s.t}">${esc(s.p)}${s.t==="pen"?" (ج)":s.t==="og"?" (ع)":""} <small class="muted">${esc(s.side==="h"?d.home:d.away)}</small><button type="button" data-rmg="${i}" aria-label="حذف">✕</button></span>${s.t==="og"?"":`<input data-sa="${i}" list="dl-players" placeholder="التمريرة الحاسمة (اختياري)" value="${esc(s.astp!==undefined?s.astp:(s.ast?s.ast.p:""))}" style="margin:0 6px;max-width:210px">`}<br>`).join("");
+  const tags=d.scorers.map((s,i)=>`<span class="gtag ${s.t}">${esc(s.p)}${s.t==="pen"?" (ج)":s.t==="og"?" (ع)":""} <small class="muted">${esc(s.side==="h"?d.home:d.away)}</small><button type="button" data-rmg="${i}" aria-label="حذف">✕</button></span>${s.t==="og"?"":`<input data-sa="${i}" list="dl-players" placeholder="التمريرة الحاسمة (اختياري)" value="${esc(s.astp!==undefined?s.astp:(s.ast?s.ast.p:""))}" style="margin:0 6px;max-width:210px">`}<input data-sm="${i}" type="number" min="1" max="130" placeholder="الدقيقة" value="${esc(s.min||"")}" style="margin:0 4px;width:84px"><br>`).join("");
+  const ctags=(d.cards||[]).map((x,i)=>`<span class="gtag">${x.c==="r"?"🟥":"🟨"} ${esc(x.p)} <small class="muted">${esc(x.side==="h"?d.home:d.away)}</small><button type="button" data-rmc="${i}" aria-label="حذف">✕</button></span><input data-cm="${i}" type="number" min="1" max="130" placeholder="الدقيقة" value="${esc(x.min||"")}" style="margin:0 6px;width:84px"><br>`).join("");
   const hint=(d.hg!==""&&d.ag!=="")?`<p class="muted">المسجلات المُدخلات: ${esc(d.home||"المضيف")} ${goalsFor("h")} من ${num(d.hg)}، ${esc(d.away||"الضيف")} ${goalsFor("a")} من ${num(d.ag)}.</p>`:"";
   return `<form class="match" data-form="match"><b>الجولة ${d.round} · مباراة ${d.n}</b>
   ${!S.clubs.length?`<div class="note">لا فرق مسجلة. أضف الفرق أولاً من تبويب «الفرق».</div>`:""}
@@ -554,16 +555,17 @@ function editor(){
   <label>مدرب المضيف<input data-d="hc" list="dl-coaches" value="${esc(d.hc)}"></label><label>مدرب الضيف<input data-d="ac" list="dl-coaches" value="${esc(d.ac)}"></label>
   <label>التاريخ<input data-d="date" type="date" value="${esc(d.date||"")}"></label><label>التوقيت<input data-d="time" type="time" value="${esc(d.time||"")}"></label><label style="grid-column:1/-1">الملعب<input data-d="venue" list="dl-venues" maxlength="80" value="${esc(d.venue||"")}"></label><datalist id="dl-venues">${[...new Set(S.matches.map(x=>x.venue).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join("")}</datalist></div>
   <div class="muted">اضغط على اسم لاعبة لتسجيل هدف. النوع الحالي:</div>
-  <div class="bar" style="margin-top:6px">${[["n","هدف"],["pen","ركلة جزاء"],["og","في مرماها"]].map(([k,l])=>`<button type="button" class="btn ${S.mode===k?"":"ghost"}" data-mode="${k}">${l}</button>`).join("")}</div>
+  <div class="bar" style="margin-top:6px">${[["n","هدف"],["pen","ركلة جزاء"],["og","في مرماها"],["y","🟨 صفراء"],["r","🟥 حمراء"]].map(([k,l])=>`<button type="button" class="btn ${S.mode===k?"":"ghost"}" data-mode="${k}">${l}</button>`).join("")}</div>
   <div class="cols"><div><b>${esc(d.home||"المضيف")}</b>${chips("h",d.home)}</div><div><b>${esc(d.away||"الضيف")}</b>${chips("a",d.away)}</div></div>
   <div style="margin:10px 0"><div class="muted">المسجلات:</div>${tags||`<span class="muted">لا أهداف بعد</span>`}</div>
+  <div style="margin:10px 0"><div class="muted">البطاقات:</div>${ctags||`<span class="muted">لا بطاقات بعد. اختر 🟨 أو 🟥 ثم اضغط على اسم اللاعبة.</span>`}</div>
   ${hint}
   <div class="bar"><button class="btn" type="submit">حفظ المباراة</button><button type="button" class="btn ghost" data-cancel="1">إلغاء</button>${S.matches.some(m=>m.id===d.id)?`<button type="button" class="btn red" data-delmatch="${esc(d.id)}">حذف المباراة</button>`:""}</div></form>`;
 }
 
 /* ---------- الجولات ---------- */
 const mid=(r,n)=>`${NEW}_r${String(r).padStart(2,"0")}_m${n}`;
-function emptyDraft(r,n){return {id:mid(r,n),season:NEW,round:r,n,home:"",away:"",hg:"",ag:"",hc:"",ac:"",date:"",time:"",venue:"",scorers:[]}}
+function emptyDraft(r,n){return {id:mid(r,n),season:NEW,round:r,n,home:"",away:"",hg:"",ag:"",hc:"",ac:"",date:"",time:"",venue:"",scorers:[],cards:[]}}
 const MZ="Africa/Casablanca";
 const ymd=d=>new Intl.DateTimeFormat("en-CA",{timeZone:MZ,year:"numeric",month:"2-digit",day:"2-digit"}).format(d);
 function mstat(m){
@@ -587,9 +589,10 @@ function vJornees0(){
     if(S.edit===id){h+=editor();if(!m)shownAdd=true;continue}
     if(!m){if(shownAdd)continue;shownAdd=true;h+=`<div class="match"><button class="btn" data-edit="${id}">+ إضافة مباراة ${n} من ${PER}</button></div>`;continue}
     const played=m.hg!=null&&m.ag!=null;
-    const side=s=>[...(m.scorers||[]).filter(x=>x.side===s&&x.t!=="og").map(x=>`${x.p}${x.t==="pen"?" (ج)":""}${x.ast&&x.ast.p?" ← "+x.ast.p:""}`),...(m.scorers||[]).filter(x=>x.side!==s&&x.t==="og").map(x=>`${x.p} (ع)`)].join("، ");
+    const side=s=>[...(m.scorers||[]).filter(x=>x.side===s&&x.t!=="og").map(x=>`${x.p}${x.min?" "+x.min+"'":""}${x.t==="pen"?" (ج)":""}${x.ast&&x.ast.p?" ← "+x.ast.p:""}`),...(m.scorers||[]).filter(x=>x.side!==s&&x.t==="og").map(x=>`${x.p}${x.min?" "+x.min+"'":""} (ع)`)].join("، ");
+    const cds=s=>(m.cards||[]).filter(x=>x.side===s).sort((a,b)=>num(a.min)-num(b.min)).map(x=>`${x.c==="r"?"🟥":"🟨"} ${x.p}${x.min?" "+x.min+"'":""}`).join("، ");
     h+=`<div class="match"><div class="score"><div class="t">${clogo(m.home)}${esc(m.home)}</div><div class="r${played?"":" sm"}">${played?`${num(m.hg)} - ${num(m.ag)}`:esc(mstat(m)).replace(" · ","<br>")}</div><div class="t">${clogo(m.away)}${esc(m.away)}</div></div>`;
-    h+=minfo(m,!played);h+=luHTML(m);if(canSee())h+=`<div class="sc"><div>${m.hc?`المدرب: ${esc(m.hc)}<br>`:""}${esc(side("h"))}</div><div>${m.ac?`المدرب: ${esc(m.ac)}<br>`:""}${esc(side("a"))}</div></div>`;
+    h+=minfo(m,!played);h+=luHTML(m);if(canSee())h+=`<div class="sc"><div>${m.hc?`المدرب: ${esc(m.hc)}<br>`:""}${esc(side("h"))}${cds("h")?`<br>${esc(cds("h"))}`:""}</div><div>${m.ac?`المدرب: ${esc(m.ac)}<br>`:""}${esc(side("a"))}${cds("a")?`<br>${esc(cds("a"))}`:""}</div></div>`;
     h+=`<button class="btn ghost" data-edit="${id}" style="margin-top:8px">تعديل</button>${S.admin?`<button class="btn ghost" data-lu="m|${id}" style="margin-top:8px;margin-inline-start:6px">التشكيلة</button>`:""}${S.trusted&&!S.admin?`<button class="btn ghost" data-trm="m|${id}" style="margin-top:8px;margin-inline-start:6px">✏️ النتيجة والتوقيت</button>`:""}</div>`;
   }
   h+=`<p class="muted">(ج) ركلة جزاء، (ع) هدف في مرماها.</p>`;
@@ -697,9 +700,10 @@ document.addEventListener("click",async e=>{
     try{await w(()=>S.db.doc("ntb/"+D.ntbdel).delete());toast("تم الحذف")}catch(_){}}
   else if(D.pl){S.pl=D.pl;render();scrollTo(0,0)}
   else if(D.mode){S.mode=D.mode;render()}
-  else if(D.chip){const [side,pid]=D.chip.split("|");const q=S.P.find(x=>x.id===pid);S.draft.scorers.push({p:q?q.name:pid,pid,side,t:S.mode});render()}
+  else if(D.chip){const [side,pid]=D.chip.split("|");const q=S.P.find(x=>x.id===pid);if(S.mode==="y"||S.mode==="r")(S.draft.cards=S.draft.cards||[]).push({p:q?q.name:pid,pid,side,c:S.mode,min:""});else S.draft.scorers.push({p:q?q.name:pid,pid,side,t:S.mode});render()}
+  else if(D.rmc!==undefined){S.draft.cards.splice(num(D.rmc),1);render()}
   else if(D.rmg!==undefined){S.draft.scorers.splice(num(D.rmg),1);render()}
-  else if(D.addfree){const inp=document.querySelector('[data-free="'+D.addfree+'"]');const v=inp&&inp.value.trim();if(v){S.draft.scorers.push({p:v,side:D.addfree,t:S.mode});render()}}
+  else if(D.addfree){const inp=document.querySelector('[data-free="'+D.addfree+'"]');const v=inp&&inp.value.trim();if(v){if(S.mode==="y"||S.mode==="r")(S.draft.cards=S.draft.cards||[]).push({p:v,side:D.addfree,c:S.mode,min:""});else S.draft.scorers.push({p:v,side:D.addfree,t:S.mode});render()}}
   else if(D.impclubs)importClubs();
   else if(D.imppl)importRoster(D.imppl);
   else if(D.delhist!==undefined)delHist(D.delhist);
@@ -708,7 +712,7 @@ document.addEventListener("click",async e=>{
   else if(t.id==="exp")exportCsv();
   else if(D.r){S.round=Math.min(ROUNDS,Math.max(1,S.round+num(D.r)));S.edit=null;render()}
   else if(D.edit){const m=S.matches.find(x=>x.id===D.edit);const id=D.edit,r=num((id.match(/_r(\d+)/)||[])[1]),n=num((id.match(/_m(\d+)/)||[])[1]);
-    S.edit=id;S.draft=m?{...m,hg:m.hg??"",ag:m.ag??"",hc:m.hc||"",ac:m.ac||"",date:m.date||"",time:m.time||"",venue:m.venue||"",scorers:(m.scorers||[]).map(x=>({...x}))}:emptyDraft(r,n);render()}
+    S.edit=id;S.draft=m?{...m,hg:m.hg??"",ag:m.ag??"",hc:m.hc||"",ac:m.ac||"",date:m.date||"",time:m.time||"",venue:m.venue||"",scorers:(m.scorers||[]).map(x=>({...x})),cards:(m.cards||[]).map(x=>({...x}))}:emptyDraft(r,n);render()}
   else if(D.addsc){S.draft.scorers.push({p:"",side:D.addsc,t:"n"});render()}
   else if(D.rm!==undefined){S.draft.scorers.splice(num(D.rm),1);render()}
   else if(D.cancel){S.edit=null;render()}
@@ -741,6 +745,8 @@ document.addEventListener("input",e=>{
   const t=e.target;
   if(t.id==="f-q"){S.q=t.value;render()}
   else if(t.dataset&&t.dataset.sa!==undefined&&S.draft){const sc=S.draft.scorers[num(t.dataset.sa)];if(sc)sc.astp=t.value}
+  else if(t.dataset&&t.dataset.sm!==undefined&&S.draft){const sc=S.draft.scorers[num(t.dataset.sm)];if(sc)sc.min=t.value}
+  else if(t.dataset&&t.dataset.cm!==undefined&&S.draft){const cd=(S.draft.cards||[])[num(t.dataset.cm)];if(cd)cd.min=t.value}
   else if(t.dataset&&t.dataset.nt&&S.ntd)S.ntd[t.dataset.nt]=t.value;
   else if(t.dataset&&t.dataset.d&&S.draft)S.draft[t.dataset.d]=t.value;
   else if(t.dataset&&t.dataset.s!==undefined&&S.draft)S.draft.scorers[num(t.dataset.s)][t.dataset.k]=t.value;
@@ -755,8 +761,8 @@ document.addEventListener("submit",async e=>{
       if(!m.home.trim()||!m.away.trim()){toast("اختر الفريقين");return}
       if(m.home===m.away){toast("الفريقان متطابقان");return}
       const hasScore=m.hg!==""&&m.ag!=="";
-      const sc=m.scorers.filter(x=>x.p.trim()).map(x=>{const o={p:x.p.trim(),side:x.side,t:x.t,...(x.pid?{pid:x.pid}:{})};const ap=(x.astp!==undefined?x.astp:(x.ast?x.ast.p:"")||"").trim();if(ap&&x.t!=="og"){const q=S.P.find(z=>z.id===rid(ap)||z.name===ap);o.ast={p:q?q.name:ap,pid:q?q.id:rid(ap)}}return o});
-      const doc={season:NEW,round:m.round,n:m.n,home:m.home.trim(),away:m.away.trim(),hg:hasScore?num(m.hg):null,ag:hasScore?num(m.ag):null,hc:m.hc.trim(),ac:m.ac.trim(),date:m.date||"",time:m.time||"",venue:(m.venue||"").trim(),scorers:sc,...lineKeep(S.matches,m.id)};
+      const sc=m.scorers.filter(x=>x.p.trim()).map(x=>{const o={p:x.p.trim(),side:x.side,t:x.t,...(x.pid?{pid:x.pid}:{}),...(String(x.min||"").trim()?{min:num(x.min)}:{})};const ap=(x.astp!==undefined?x.astp:(x.ast?x.ast.p:"")||"").trim();if(ap&&x.t!=="og"){const q=S.P.find(z=>z.id===rid(ap)||z.name===ap);o.ast={p:q?q.name:ap,pid:q?q.id:rid(ap)}}return o});
+      const doc={season:NEW,round:m.round,n:m.n,home:m.home.trim(),away:m.away.trim(),hg:hasScore?num(m.hg):null,ag:hasScore?num(m.ag):null,hc:m.hc.trim(),ac:m.ac.trim(),date:m.date||"",time:m.time||"",venue:(m.venue||"").trim(),scorers:sc,cards:(m.cards||[]).filter(x=>x.p&&x.p.trim()).map(x=>({p:x.p.trim(),side:x.side,c:x.c,...(x.pid?{pid:x.pid}:{}),...(String(x.min||"").trim()?{min:num(x.min)}:{})})),...lineKeep(S.matches,m.id)};
       await w(()=>S.db.doc("matches/"+m.id).set(doc));{const i=S.matches.findIndex(x=>x.id===m.id);const row={id:m.id,...doc};if(i<0)S.matches.push(row);else S.matches[i]=row;derive()}
       for(const s of [...sc,...sc.filter(z=>z.ast).map(z=>({p:z.ast.p,pid:z.ast.pid}))]){const id=s.pid||rid(s.p);if(!S.players.some(p=>p.id===id)&&!seenNew.has(id)){seenNew.add(id);await w(()=>S.db.doc("players/"+id).set({name:s.p,nationality:"",seasons:{}}))}}
       {const tm={};sc.forEach(z=>{const cl=z.side==="h"?doc.home:doc.away;if(z.t!=="og")tm[z.pid||rid(z.p)]=cl;else tm[z.pid||rid(z.p)]=tm[z.pid||rid(z.p)]||(z.side==="h"?doc.away:doc.home);if(z.ast)tm[z.ast.pid]=cl});
