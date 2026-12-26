@@ -3142,6 +3142,17 @@ document.addEventListener("click",async e=>{
 });
 
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-thf]");if(!t)return;S.thf=t.dataset.thf;render()});
+
+/* ترتيب الهدافات الأجنبيات تاريخيا */
+{const _ve=vEtrangeres;vEtrangeres=function(){
+  const f=S.P.filter(p=>p.nationality&&!isLocal(p.nationality)&&total(p)>0);
+  const all=ranked(f,p=>total(p));const lim=S.efall?all.length:30;
+  const rows=all.slice(0,lim).map(p=>{const ns=Object.entries(p.seasons||{}).filter(([k,x])=>num(x.goals)>0).map(([k])=>k).sort();
+    return `<tr><td>${p._rk??""}</td><td class="l">${esc(p.nameAr||p.name)}</td><td class="l muted">${flag(p.nationality)}${flag(p.nationality).includes("<span")?" "+esc(p.nationality):""}</td><td class="l muted">${esc(lastClub(p)||"")}</td><td class="muted">${ns.length?sl(ns[0])+(ns.length>1?" ← "+sl(ns[ns.length-1]):""):""}</td><td><b>${total(p)}</b></td></tr>`}).join("");
+  const top=`<div class="panel"><h2>🏆 ترتيب الهدافات الأجنبيات تاريخيا</h2><p class="muted" style="margin:0 0 6px">مجموع الأهداف في كل المواسم (${all.length} لاعبة أجنبية)</p>${rows?`<div class="tbl"><table class="fit2"><thead><tr><th>#</th><th class="l">اللاعبة</th><th class="l">الجنسية</th><th class="l">آخر فريق</th><th>المواسم</th><th>أهداف</th></tr></thead><tbody>${rows}</tbody></table></div>`:`<div class="empty">لا بيانات بعد.</div>`}${all.length>30?`<div style="text-align:center;margin-top:8px"><button class="btn ghost" data-efall="1">${S.efall?"عرض أقل":"عرض الكل ("+all.length+")"}</button></div>`:""}</div>`;
+  return top+_ve();
+}}
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-efall]");if(!t)return;S.efall=!S.efall;render()});
 S.lang="ar";try{localStorage.removeItem("dmclang")}catch(_){}
 
 render();
