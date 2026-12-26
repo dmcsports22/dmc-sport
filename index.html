@@ -963,6 +963,7 @@ function vMy(){
   h+=`<form class="panel grid" data-xform="p-goals"><h2 style="grid-column:1/-1">اقتراح: أهداف لاعبة في موسم</h2><label>اللاعبة<input name="name" list="dl-players" required></label><label>الموسم<select name="season">${SEASONS.filter(k=>k!==NEW).map(k=>`<option value="${k}">${sl(k)}</option>`).join("")}</select></label><label>النادي<input name="club" list="dl-clubs"></label><label>عدد الأهداف<input name="goals" type="number" min="0" required></label>${srcOpt}<div><button class="btn" type="submit">إرسال للمراجعة</button></div></form>`;
   h+=`<form class="panel grid" data-xform="p-info"><h2 style="grid-column:1/-1">اقتراح: معلومات لاعبة</h2><label>اللاعبة (موجودة)<input name="name" list="dl-players" required></label><label>تاريخ الميلاد<input name="birth" type="date"></label><label>المركز<select name="pos"><option value="">-</option>${POS.map(x=>`<option>${x}</option>`).join("")}</select></label><label>الجنسية<input name="nat" list="dl-nat"></label><label>النادي الحالي<input name="club" list="dl-clubs"></label>${srcOpt}<div><button class="btn" type="submit">إرسال للمراجعة</button></div></form>`;
   if(ms.length)h+=`<form class="panel grid" data-xform="p-match"><h2 style="grid-column:1/-1">اقتراح: نتيجة مباراة (موسم 2026-27)</h2><label style="grid-column:1/-1">المباراة<select name="mid">${ms.map(m=>`<option value="${esc(m.id)}">ج${num(m.round)}: ${esc(m.home)} × ${esc(m.away)}</option>`).join("")}</select></label><label>أهداف صاحب الأرض<input name="hg" type="number" min="0" required></label><label>أهداف الضيف<input name="ag" type="number" min="0" required></label>${srcOpt}<div><button class="btn" type="submit">إرسال للمراجعة</button></div></form>`;
+  if(ms.length)h+=`<form class="panel grid" data-xform="p-assist"><h2 style="grid-column:1/-1">اقتراح: تمريرة حاسمة (موسم 2026-27)</h2><label style="grid-column:1/-1">المباراة<select name="mid">${ms.map(m=>`<option value="${esc(m.id)}">ج${num(m.round)}: ${esc(m.home)} × ${esc(m.away)}</option>`).join("")}</select></label><label>صاحبة الهدف<input name="scorer" list="dl-players" required autocomplete="off"></label><label>صاحبة التمريرة الحاسمة<input name="ast" list="dl-players" required autocomplete="off"></label><label>الدقيقة (اختياري)<input name="min" type="number" min="1" max="130"></label><label>فريق الهدف<select name="side"><option value="h">صاحب الأرض</option><option value="a">الضيف</option></select></label><p class="muted" style="grid-column:1/-1;margin:0">إلا كان الهدف مسجل من قبل فالمباراة، كتضاف ليه التمريرة. وإلا، كيتزاد الهدف مع التمريرة.</p>${srcOpt}<div><button class="btn" type="submit">إرسال للمراجعة</button></div></form>`;
   h+=`<div class="panel"><h2>اقتراحاتي</h2>`+(S.mine.length?`<table class="mini">${S.mine.map(p=>`<tr><td class="l">${esc(p.summary)}${p.reason?`<br><span class="muted">${esc(p.reason)}</span>`:""}</td><td>${ST_AR[p.status]||p.status}</td></tr>`).join("")}</table>`:`<p class="muted">لا توجد اقتراحات بعد.</p>`)+`</div>`;
   return h;
 }
@@ -978,6 +979,16 @@ async function submitProp(kind,f){
     payload={op:"update",collection:"players",id:p.id,data};summary=`${name}: `+Object.entries(data).map(([k,v])=>({birth:"الميلاد",pos:"المركز",nationality:"الجنسية",club:"النادي"}[k])+" "+v).join("، ")}
   else if(kind==="p-match"){const m=S.matches.find(x=>x.id===d.mid);if(!m){toast("المباراة غير موجودة");return}
     payload={op:"update",collection:"matches",id:m.id,data:{hg:num(d.hg),ag:num(d.ag)}};summary=`ج${num(m.round)}: ${m.home} ${num(d.hg)}-${num(d.ag)} ${m.away}`}
+  else if(kind==="p-assist"){const m=S.matches.find(x=>x.id===d.mid);if(!m){toast("المباراة غير موجودة");return}
+    const sn=(d.scorer||"").trim(),an=(d.ast||"").trim();if(!sn||!an){toast("اكتب صاحبة الهدف وصاحبة التمريرة");return}
+    if(sn===an){toast("صاحبة الهدف وصاحبة التمريرة نفس اللاعبة");return}
+    const mk=n=>{const f=S.players.find(x=>x.id===rid(n)||x.name===n||x.nameAr===n);return f?{p:f.name,pid:f.id}:{p:n,pid:rid(n)}};
+    const sc=(m.scorers||[]).map(x=>({...x}));const s0=mk(sn),a0=mk(an);
+    let hit=sc.find(x=>(x.pid&&x.pid===s0.pid)||x.p===s0.p);
+    if(hit){hit.ast=a0;if((d.min||"")&&!hit.min)hit.min=num(d.min)}
+    else sc.push({p:s0.p,pid:s0.pid,side:d.side==="a"?"a":"h",t:"n",...(d.min?{min:num(d.min)}:{}),ast:a0});
+    payload={op:"update",collection:"matches",id:m.id,data:{scorers:sc}};
+    summary=`ج${num(m.round)} ${m.home}-${m.away}: تمريرة حاسمة ${a0.p} ← هدف ${s0.p}${hit?"":" (هدف جديد)"}`}
   else return;
   const r=await sb.from("proposals").insert({user_email:S.user.email,kind,summary,payload,source:src.length>=3?src:"بدون مصدر (مساهم)"});
   if(r.error){toast("تعذّر الإرسال: "+emsg(r.error));return}
