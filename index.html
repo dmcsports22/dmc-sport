@@ -3153,6 +3153,31 @@ document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest
   return top+_ve();
 }}
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-efall]");if(!t)return;S.efall=!S.efall;render()});
+
+/* بروفيل الفريق: المدربون السابقون + الانتقالات حسب الموسم */
+{const _vc=vClub;vClub=function(){
+  let h=_vc();const c=S.clubs.find(x=>x.id===S.club);if(!c)return h;
+  const key=_nm(c.name),same=n=>_nm(n||"")===key;
+  // المدربون السابقون
+  const cur=_nm(c.coach||"");
+  const rows=S.coaches.filter(x=>same(x.club));const by={};
+  rows.forEach(x=>{const k=_nm(x.name);const r=by[k]??={name:x.name,p:0,w:0,d:0,l:0,now:false};r.p+=num(x.p);r.w+=num(x.w);r.d+=num(x.d);r.l+=num(x.l);if(x.season===NEW)r.now=true});
+  const prev=Object.entries(by).filter(([k,r])=>k!==cur&&!r.now&&r.p>0).map(([k,r])=>r).sort((a,b)=>b.p-a.p||b.w-a.w||a.name.localeCompare(b.name,"ar"));
+  if(prev.length)h+=`<div class="panel"><h2>🧑‍🏫 المدربون السابقون (${prev.length})</h2><div class="tbl"><table class="fit2"><thead><tr><th>#</th><th class="l">المدرب</th><th>مباريات</th><th>انتصارات</th><th>تعادلات</th><th>هزائم</th></tr></thead><tbody>${prev.map((r,i)=>`<tr><td>${i+1}</td><td class="l">${esc(r.name)}</td><td><b>${r.p}</b></td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td></tr>`).join("")}</tbody></table></div><p class="muted" style="margin:6px 0 0;font-size:13px">مرتبون حسب عدد المباريات ثم الانتصارات.</p></div>`;
+  // الانتقالات
+  const ev=[];
+  S.P.forEach(p=>(p.history||[]).forEach(x=>{const o=same(x.to),f=same(x.from);if(o||f)ev.push({p,x,in:o&&!f,out:f&&!o,both:o&&f})}));
+  if(ev.length){
+    const seas=[...new Set(ev.map(e=>e.x.season||"—"))].sort().reverse();
+    const sel=seas.includes(S.cts)?S.cts:"all";
+    const L=ev.filter(e=>sel==="all"||(e.x.season||"—")===sel).sort((a,b)=>String(b.x.date||"").localeCompare(String(a.x.date||"")));
+    const tb=(arr,lbl)=>arr.length?`<h3 style="margin:10px 0 4px">${lbl} (${arr.length})</h3><div class="tbl"><table class="fit2"><thead><tr><th class="l">اللاعبة</th><th class="l">${lbl.includes("التحق")?"من":"إلى"}</th><th>النوع</th><th>التاريخ</th></tr></thead><tbody>${arr.map(e=>`<tr class="row" data-pl="${esc(e.p.id)}"><td class="l">${esc(e.p.nameAr||e.p.name)}</td><td class="l muted">${esc((lbl.includes("التحق")?e.x.from:e.x.to)||"—")}</td><td>${ttl(e.x)}</td><td class="muted">${esc(e.x.date||"")}</td></tr>`).join("")}</tbody></table></div>`:"";
+    const ins=L.filter(e=>e.in||e.both),outs=L.filter(e=>e.out);
+    h+=`<div class="panel"><h2>🔁 انتقالات الفريق</h2><label>الموسم<select id="c-ts"><option value="all">كل المواسم</option>${seas.map(s=>`<option value="${esc(s)}"${sel===s?" selected":""}>${esc(sl(s))}</option>`).join("")}</select></label>${tb(ins,"✅ لاعبات التحقن")}${tb(outs,"⬅️ لاعبات غادرن")}${!ins.length&&!outs.length?'<div class="muted" style="margin-top:8px">لا انتقالات فهاد الموسم.</div>':""}</div>`;
+  }
+  return h;
+}}
+document.addEventListener("change",e=>{if(e.target&&e.target.id==="c-ts"){S.cts=e.target.value;render()}});
 S.lang="ar";try{localStorage.removeItem("dmclang")}catch(_){}
 
 render();
