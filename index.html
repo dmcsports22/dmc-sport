@@ -3178,6 +3178,14 @@ document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest
   return h;
 }}
 document.addEventListener("change",e=>{if(e.target&&e.target.id==="c-ts"){S.cts=e.target.value;render()}});
+
+/* بروفيل الفريق: آخر الأخبار في الأسفل */
+function moveTeamNews(){
+  if(!(S.club||S.xt)||S.tab!=="equipes")return;const v=document.getElementById("view");if(!v)return;
+  const ps=[...v.querySelectorAll(".panel")].filter(x=>{const h=x.querySelector("h2");return h&&/^📰 آخر الأخبار عن فريق/.test(h.textContent.trim())&&x.parentElement===v});
+  ps.forEach(p=>v.appendChild(p));
+}
+{const _rm=render0;render0=function(){_rm();try{moveTeamNews()}catch(_){}}}
 S.lang="ar";try{localStorage.removeItem("dmclang")}catch(_){}
 
 render();
