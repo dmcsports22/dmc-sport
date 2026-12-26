@@ -2376,7 +2376,7 @@ function luDraw(){
   const s=S.lu;if(!s)return;let ov=document.getElementById("lu-ov");const keep=ov?ov.scrollTop:0;
   if(!ov){ov=document.createElement("div");ov.id="lu-ov";ov.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;overflow:auto;padding:12px";document.body.appendChild(ov)}
   const T=s[s.tab],used=new Set([...T.s,...T.b].filter(Boolean).map(_nm));
-  const ro=S.P.filter(p=>inClub(p,T.n)).sort((a,b)=>String(a.nameAr||a.name).localeCompare(String(b.nameAr||b.name),"ar"));
+  const ro=_luRoster(T.n).sort((a,b)=>String(a.nameAr||a.name).localeCompare(String(b.nameAr||b.name),"ar"));
   const q=_nm(s.q);
   const avail=ro.filter(p=>!used.has(_nm(p.name))&&!used.has(_nm(p.nameAr))&&(!q||_nm((p.nameAr||"")+" "+p.name).includes(q)));
   const pk=s.pick;const filled=T.s.filter(Boolean).length;
@@ -2388,7 +2388,7 @@ function luDraw(){
   ${slotsPitchHTML(T.s,T.f,s.tab==="h"?"#16301a":"#8a1c1c",false,true,pk)}
   ${pk!=null&&T.s[pk]?`<div class="bar" style="margin-top:6px"><span style="flex:1">${esc(plLabel(T.s[pk]))}</span><button type="button" class="btn red" data-luslotrm="1">إخراجها من المركز</button></div>`:""}
   <div class="panel" style="margin:8px 0"><b>الاحتياط (${T.b.length})</b>${T.b.length?T.b.map((n,i)=>`<div style="display:flex;align-items:center;gap:6px;padding:5px 0;border-top:1px solid var(--line,#e5e5e5)"><span style="min-width:28px;font-weight:800">${esc(plNum(n))}</span><span style="flex:1">${esc(plLabel(n))}</span><button type="button" class="btn ghost" data-lurm="${i}" style="padding:2px 8px">✕</button></div>`).join(""):`<div class="muted" style="font-size:13px">لا أحد بعد</div>`}</div>
-  <div class="panel" style="margin:8px 0;background:var(--soft,#f3f3ee)"><b>${pk!=null?"اختر لاعبة لمركز: "+slotLab:"أضف إلى الاحتياط"}</b>${pk!=null?` <button type="button" class="btn ghost" data-lucancel="1" style="padding:2px 10px">إلغاء</button>`:""}<input id="lu-q" type="search" placeholder="بحث عن لاعبة…" value="${esc(s.q)}" style="width:100%;margin:8px 0 6px"><div style="max-height:280px;overflow:auto">${avail.map(p=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line,#e5e5e5)"><span style="min-width:28px;font-weight:800">${esc(p.num||"")}</span><span style="flex:1;min-width:0">${esc(p.nameAr||p.name)}</span><button type="button" class="btn" data-luplus="${esc(p.name)}" style="padding:4px 14px;font-size:20px;line-height:1">+</button></div>`).join("")||`<span class="muted">${ro.length?"كل اللاعبات أُضفن":"لا لاعبات مسجلات لهذا الفريق. اكتب الاسم أسفله."}</span>`}</div>
+  <div class="panel" style="margin:8px 0;background:var(--soft,#f3f3ee)"><b>${pk!=null?"اختر لاعبة لمركز: "+slotLab:"أضف إلى الاحتياط"}</b>${pk!=null?` <button type="button" class="btn ghost" data-lucancel="1" style="padding:2px 10px">إلغاء</button>`:""}<input id="lu-q" type="search" placeholder="بحث عن لاعبة…" value="${esc(s.q)}" style="width:100%;margin:8px 0 6px"><div id="lu-list" style="max-height:280px;overflow:auto">${avail.map(p=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line,#e5e5e5)"><span style="min-width:28px;font-weight:800">${esc(p.num||"")}</span><span style="flex:1;min-width:0">${esc(p.nameAr||p.name)}</span><button type="button" class="btn" data-luplus="${esc(p.name)}" style="padding:4px 14px;font-size:20px;line-height:1">+</button></div>`).join("")||`<span class="muted">${ro.length?"كل اللاعبات أُضفن":"لا لاعبات مسجلات لهذا الفريق. اكتب الاسم أسفله."}</span>`}</div>
   <div style="display:flex;gap:6px;margin-top:8px"><input id="lu-free" list="dl-allpl" autocomplete="off" placeholder="اكتب الحروف الأولى لاسم لاعبة من نادٍ آخر…" style="flex:1;min-width:0"><datalist id="dl-allpl">${S.P.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),"ar")).map(p=>`<option value="${esc(p.name)}" label="${esc(p.club||"")}"></option>`).join("")}</datalist><button type="button" class="btn ghost" data-lufree="1">+ إضافة</button></div></div>
   <div class="bar"><button type="button" class="btn" data-lusave="1">حفظ</button><button type="button" class="btn ghost" data-luclose2="1">إلغاء</button></div></div>`;
   ov.scrollTop=keep;
@@ -2413,7 +2413,7 @@ document.addEventListener("click",async e=>{
     try{await w(()=>S.db.doc((s.k==="m"?"matches/":"cmatches/")+s.id).update(patch));toast("تم حفظ التشكيلة ✓");S.lu=null;luClose()}catch(_){toast("تعذّر الحفظ")}
   }
 });
-document.addEventListener("input",e=>{if(e.target&&e.target.id==="lu-q"&&S.lu){S.lu.q=e.target.value;const p=e.target.selectionStart;luDraw();const i=document.getElementById("lu-q");if(i){i.focus();try{i.setSelectionRange(p,p)}catch(_){}}}});
+document.addEventListener("input",e=>{if(e.target&&e.target.id==="lu-q"&&S.lu){S.lu.q=e.target.value;luListUpdate()}});
 document.addEventListener("change",e=>{const t=e.target;if(t&&t.dataset&&t.dataset.luform&&S.lu){S.lu[S.lu.tab].f=t.value;luDraw()}});
 /* رقم القميص في بروفيل اللاعبة (للمدير) */
 document.addEventListener("change",async e=>{
@@ -3080,6 +3080,26 @@ document.addEventListener("click",async e=>{
     try{await w(()=>S.db.doc("cmatches/"+id).update({ev}));toast("تم الحفظ ✓");S.ev=null;const o=document.getElementById("ev-ov");o&&o.remove();try{await syncNT(id,{ev})}catch(_){}}catch(_){toast("تعذّر الحفظ")}
   }
 });
+
+function _luRoster(n){
+  const nat=(S.clubinfo||[]).some(c=>c.nat&&(c.name===n||c.ar===n||c.id===n))||_isMar(n);
+  if(!nat)return S.P.filter(p=>inClub(p,n));
+  const key=_nm(n),inT=p=>(p.nteams||[]).some(x=>_nm(x)===key);
+  let L=S.P.filter(inT);
+  if(_isMar(n)){
+    const ids=new Set();(S.nt||[]).forEach(m=>(m.played||[]).forEach(x=>ids.add(x.pid)));
+    const more=S.P.filter(p=>ids.has(p.id)&&!L.includes(p));L=[...L,...more];
+    if(!L.length)L=S.P.filter(p=>_nm(p.nationality||"")===key);
+  }
+  return L;
+}
+function luListUpdate(){
+  const s=S.lu,box=document.getElementById("lu-list");if(!s||!box)return;
+  const T=s[s.tab],used=new Set([...T.s,...T.b].filter(Boolean).map(_nm));
+  const ro=_luRoster(T.n),q=_nm(s.q);
+  const avail=ro.filter(p=>!used.has(_nm(p.name))&&!used.has(_nm(p.nameAr))&&(!q||_nm((p.nameAr||"")+" "+p.name).includes(q))).sort((a,b)=>String(a.nameAr||a.name).localeCompare(String(b.nameAr||b.name),"ar"));
+  box.innerHTML=avail.map(p=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line,#e5e5e5)"><span style="min-width:28px;font-weight:800">${esc(p.num||"")}</span><span style="flex:1;min-width:0">${esc(p.nameAr||p.name)}</span><button type="button" class="btn" data-luplus="${esc(p.name)}" style="padding:4px 14px;font-size:20px;line-height:1">+</button></div>`).join("")||`<span class="muted">${ro.length?"لا نتائج":"لا لاعبات مسجلات لهذا الفريق. اكتب الاسم أسفله."}</span>`;
+}
 S.lang="ar";try{localStorage.removeItem("dmclang")}catch(_){}
 
 render();
