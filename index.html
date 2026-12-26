@@ -2991,17 +2991,17 @@ const YEARS=["2020","2021","2022","2023","2024","2025","2026","2027"];
   if(!isY&&c.cat)h=h.replace(/(<select id="c-season"[^>]*>[\s\S]*?)(<\/select>)/,(m,x,y)=>x+`<optgroup label="السنوات">${YEARS.map(y2=>`<option value="${y2}"${S.cseason===y2?" selected":""}>${y2}</option>`).join("")}</optgroup>`+y);
   if(!isY&&c.cat&&/^\d{4}$/.test(S.cseason||"")){/* سنة مختارة في بطولة غير مفعّل فيها خيار السنة */}
     if(isY)h=h.replace(/<select id="c-season"[^>]*>[\s\S]*?<\/select>/,`<select id="c-season" aria-label="السنة">${YEARS.map(y=>`<option value="${y}"${S.cseason===y?" selected":""}>${y}</option>`).join("")}</select>`);
-  if(c.neutral){
+  if(c.neutral||c.cat){
     h=h.replace(/أهداف صاحب الأرض/g,"أهداف الفريق الأول").replace(/أهداف الضيف/g,"أهداف الفريق الثاني").replace(/<label>صاحب الأرض</g,"<label>الفريق الأول<").replace(/<label>الضيف</g,"<label>الفريق الثاني<");
   }
   const e=S.cedit?orig.find(x=>x.id===S.cedit):null;
   const cn=[...new Set([...(S.clubinfo||[]).filter(x=>x.nat).map(x=>x.name||x.ar||x.id),...orig.map(m=>m.vc).filter(Boolean)])].filter(Boolean);
-  h=h.replace(/<label style="grid-column:1\/-1">الملعب<input name="venue" maxlength="80" value="([^"]*)"><\/label>/,(m,v)=>`<label>الملعب<input name="venue" maxlength="80" value="${v}"></label><label>البلد<input name="vc" list="dl-vc" maxlength="40" value="${esc(e&&e.vc||"")}"></label><label>مدرب ${esc(c.neutral?"الفريق الأول":"صاحب الأرض")}<input name="ch" list="dl-coach" maxlength="60" value="${esc(e&&e.ch||"")}"></label><label>مدرب ${esc(c.neutral?"الفريق الثاني":"الضيف")}<input name="ca" list="dl-coach" maxlength="60" value="${esc(e&&e.ca||"")}"></label><datalist id="dl-coach">${[...new Set([...(S.coachinfo||[]).map(x=>x.name),...(S.coaches||[]).map(x=>x.name)].filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join("")}</datalist><datalist id="dl-vc">${cn.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`);
+  h=h.replace(/<label style="grid-column:1\/-1">الملعب<input name="venue" maxlength="80" value="([^"]*)"><\/label>/,(m,v)=>`<label>الملعب<input name="venue" maxlength="80" value="${v}"></label><label>البلد<input name="vc" list="dl-vc" maxlength="40" value="${esc(e&&e.vc||"")}"></label><label>مدرب ${esc((c.neutral||c.cat)?"الفريق الأول":"صاحب الأرض")}<input name="ch" list="dl-coach" maxlength="60" value="${esc(e&&e.ch||"")}"></label><label>مدرب ${esc((c.neutral||c.cat)?"الفريق الثاني":"الضيف")}<input name="ca" list="dl-coach" maxlength="60" value="${esc(e&&e.ca||"")}"></label><datalist id="dl-coach">${[...new Set([...(S.coachinfo||[]).map(x=>x.name),...(S.coaches||[]).map(x=>x.name)].filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join("")}</datalist><datalist id="dl-vc">${cn.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`);
   {const cnt={};orig.filter(m=>m.comp===c.id).forEach(m=>cnt[m.season]=(cnt[m.season]||0)+1);const ks=Object.keys(cnt).sort();
    if(ks.length){const i1=h.indexOf('id="c-season"');const j1=i1>=0?h.indexOf('</div>',i1):-1;
     const chips=`<div class="bar" style="overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px"><span class="muted" style="flex:none">📅 المباريات المسجلة:</span>${ks.map(k=>`<button class="btn ${k===S.cseason?"":"ghost"}" data-cseas="${esc(k)}" style="flex:none;white-space:nowrap">${esc(sl(k))} (${cnt[k]})</button>`).join("")}</div>`;
     if(j1>=0)h=h.slice(0,j1+6)+chips+h.slice(j1+6)}}
-  if(S.admin&&!S.cedit){const i0=h.indexOf('id="c-season"');const j0=i0>=0?h.indexOf('</div>',i0):-1;const pn=`<div class="panel"><b>خيارات البطولة</b><label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" data-cflag="byYear"${c.byYear?" checked":""} style="width:auto"> تقام بالسنة (بدون موسم)</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-cflag="neutral"${c.neutral?" checked":""} style="width:auto"> بلد مضيف (بدون صاحب أرض)</label></div>`;if(j0>=0)h=h.slice(0,j0+6)+pn+h.slice(j0+6)}
+  if(S.admin&&!S.cedit){const i0=h.indexOf('id="c-season"');const j0=i0>=0?h.indexOf('</div>',i0):-1;const pn=`<div class="panel"><b>خيارات البطولة</b><label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" data-cflag="byYear"${c.byYear?" checked":""} style="width:auto"> تقام بالسنة (بدون موسم)</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-cflag="neutral"${c.neutral?" checked":""} style="width:auto"> بلد مضيف (بدون صاحب أرض)</label><button type="button" class="btn red" data-cdelcomp="${esc(c.id)}" style="margin-top:10px">🗑️ حذف البطولة</button></div>`;if(j0>=0)h=h.slice(0,j0+6)+pn+h.slice(j0+6)}
   if(vcs.length&&S.csub!=="tab"){
     const f=`<div class="bar"><label style="display:flex;gap:8px;align-items:center">🌍 البلد<select id="c-vc"><option value="">كل البلدان</option>${vcs.map(x=>`<option value="${esc(x)}"${S.cvc===x?" selected":""}>${esc(x)}</option>`).join("")}</select></label></div>`;
     const i=h.indexOf('id="c-season"');const j=i>=0?h.indexOf('</div>',i):-1;
@@ -3107,6 +3107,23 @@ function luListUpdate(){
 }
 
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-cseas]");if(!t)return;S.cseason=t.dataset.cseas;S.cround=null;S.cedit=null;render()});
+
+document.addEventListener("click",async e=>{
+  const t=e.target.closest&&e.target.closest("[data-cdelcomp]");if(!t||!S.admin)return;
+  const id=t.dataset.cdelcomp,c=(S.comps||[]).find(x=>x.id===id);if(!c)return;
+  const ms=S.cmatches.filter(m=>m.comp===id);
+  if(!t.dataset.sure){t.dataset.sure="1";t.textContent=`تأكيد حذف "${c.name}" و${ms.length} مباراة؟ (اضغط مرة أخرى)`;return}
+  t.disabled=true;
+  try{
+    for(const m of ms){
+      await w(()=>S.db.doc("cmatches/"+m.id).delete());
+      const n=(S.nt||[]).find(x=>x.id==="c_"+m.id);
+      if(n&&!(n.xi||[]).length&&!(n.scorers||[]).length)await w(()=>S.db.doc("nt/c_"+m.id).delete());
+    }
+    await w(()=>S.db.doc("comps/"+id).delete());
+    S.cm=null;S.cedit=null;toast("تم حذف البطولة ✓");render();
+  }catch(_){t.disabled=false;toast("تعذّر الحذف")}
+});
 S.lang="ar";try{localStorage.removeItem("dmclang")}catch(_){}
 
 render();
