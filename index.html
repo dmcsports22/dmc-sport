@@ -451,7 +451,7 @@ function vClub(){
   const c=S.clubs.find(x=>x.id===S.club);if(!c){S.club=null;return vEquipes()}
   const pi=p=>POS.indexOf(p.pos)<0?9:POS.indexOf(p.pos);
   const ps=S.P.filter(p=>inClub(p,c.name)).sort((a,b)=>pi(a)-pi(b)||a.name.localeCompare(b.name,"ar"));
-  let h=`<button class="btn ghost" data-back="1">‹ كل الفرق</button><div class="panel"><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">${c.logo&&String(c.logo).startsWith("data:image/")?`<img src="${esc(c.logo)}" alt="" width="84" height="84" style="object-fit:contain;border-radius:12px;background:#fff">`:`<div style="width:84px;height:84px;border-radius:12px;background:var(--soft);display:grid;place-items:center;font-size:34px">🛡️</div>`}<div><h2 style="margin:0">${esc(c.name)}</h2><div class="muted">${esc(c.city||"المدينة غير مسجلة")}</div><div class="muted">المدرب: ${esc(c.coach||"غير مسجل")} · ${ps.length} لاعبة</div></div></div><label class="lab" style="margin:10px 0">الشعار<input type="file" accept="image/*" data-clogo="${esc(c.id)}"></label><form class="grid" data-form="clubcoach" data-id="${esc(c.id)}"><label>المدينة<input name="city" value="${esc(c.city||"")}"></label><label>المدرب الحالي<input name="coach" list="dl-coaches" value="${esc(c.coach||"")}"></label><label>&nbsp;<button class="btn">حفظ</button></label></form><form class="grid" data-form="clubren" data-id="${esc(c.id)}" style="margin-top:8px"><label>اسم الفريق<input name="ar" value="${esc(c.name)}" required></label><label>&nbsp;<button class="btn ghost">تغيير الاسم</button></label></form></div>`;
+  let h=`<button class="btn ghost" data-back="1">‹ كل الفرق</button><div class="panel"><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">${c.logo&&String(c.logo).startsWith("data:image/")?`<img src="${esc(c.logo)}" alt="" width="84" height="84" style="object-fit:contain;border-radius:12px;background:#fff">`:`<div style="width:84px;height:84px;border-radius:12px;background:var(--soft);display:grid;place-items:center;font-size:34px">🛡️</div>`}<div data-nodecor="1"><h2 style="margin:0">${esc(c.name)}</h2><div class="muted">${esc(c.city||"المدينة غير مسجلة")}</div><div class="muted">المدرب: ${esc(c.coach||"غير مسجل")} · ${ps.length} لاعبة</div></div></div><label class="lab" style="margin:10px 0">الشعار<input type="file" accept="image/*" data-clogo="${esc(c.id)}"></label><form class="grid" data-form="clubcoach" data-id="${esc(c.id)}"><label>المدينة<input name="city" value="${esc(c.city||"")}"></label><label>المدرب الحالي<input name="coach" list="dl-coaches" value="${esc(c.coach||"")}"></label><label>&nbsp;<button class="btn">حفظ</button></label></form><form class="grid" data-form="clubren" data-id="${esc(c.id)}" style="margin-top:8px"><label>اسم الفريق<input name="ar" value="${esc(c.name)}" required></label><label>&nbsp;<button class="btn ghost">تغيير الاسم</button></label></form></div>`;
   {const ms=S.matches.filter(m=>m.home===c.name||m.away===c.name).sort((a,b)=>num(b.round)-num(a.round)||num(b.n)-num(a.n)).slice(0,5);
    h+=`<div class="panel"><h2>آخر مباريات الفريق</h2>${ms.length?ms.map(m=>{const home=m.home===c.name,gf=home?num(m.hg):num(m.ag),ga=home?num(m.ag):num(m.hg),r=gf>ga?"فوز":gf<ga?"خسارة":"تعادل";return `<div class="bar" style="margin:6px 0"><span>ج${num(m.round)} · ${esc(m.home)} <b>${num(m.hg)}-${num(m.ag)}</b> ${esc(m.away)}</span><span class="tag">${r}</span></div>`}).join(""):'<span class="muted">لا مباريات مسجلة بعد.</span>'}</div>`;
    const cur=S.P.filter(p=>p.seasons&&p.seasons[NEW]&&p.seasons[NEW].club===c.name&&num(p.seasons[NEW].goals)>0).sort((a,b)=>num(b.seasons[NEW].goals)-num(a.seasons[NEW].goals));
@@ -2532,7 +2532,26 @@ document.addEventListener("submit",async e=>{
 {const _r=render;render=function(){_r();try{const l=$("#dl-clubs");if(l&&S.clubinfo){const have=new Set([...l.querySelectorAll("option")].map(o=>o.value));let add="";S.clubinfo.filter(c=>c.ext).forEach(c=>{const n=c.ar||c.key;if(n&&!have.has(n))add+=`<option value="${esc(n)}">`});if(add)l.insertAdjacentHTML("beforeend",add)}}catch(_){}}}
 
 /* أخبار المدرب في أسفل البروفيل */
-{const _cp=coachProfile;coachProfile=function(){let h=_cp();try{const n=S.cp;if(n)h+=newsPanel(newsAbout([n]),n)}catch(_){}return h}}
+{const _cp=coachProfile;coachProfile=function(){let h=_cp();try{const n=S.cp;if(n){
+  const t=document.createElement("template");t.innerHTML=h;const root=t.content;
+  const old=[...root.children].find(x=>x.classList.contains("panel")&&x.querySelector("table.mini"));
+  if(old){
+    const ci=cinfo(n),rows=S.CO.filter(c=>c.name===n);
+    const T=rows.reduce((a,c)=>({p:a.p+num(c.p),w:a.w+num(c.w),d:a.d+num(c.d),l:a.l+num(c.l)}),{p:0,w:0,d:0,l:0});
+    const last=[...rows].sort((a,b)=>(b.season||"").localeCompare(a.season||""))[0],cur=ci.club||(last&&last.club)||"";
+    const tb=old.querySelector("table.mini"),lab=old.querySelector("label.lab");
+    if(tb)tb.setAttribute("style","margin:0 12px 12px;width:calc(100% - 24px)");
+    if(tb&&tb.rows.length){const tr=tb.insertRow(1);tr.innerHTML=`<td class="l muted">الجنسية</td><td class="l">${ci.nat?flag(ci.nat)+" "+esc(ci.nat):"غير مسجلة"}</td>`}
+    const ph=ci.photo&&String(ci.photo).startsWith("data:image/")?`<img src="${esc(ci.photo)}" alt="" width="112" height="112" style="width:112px;height:112px;border-radius:50%;object-fit:cover">`:`<div style="width:112px;height:112px;border-radius:50%;background:rgba(255,255,255,.2);display:grid;place-items:center;font-size:44px">👤</div>`;
+    const lat=ci.lat||(ci.full&&ci.full!==n?n:"");
+    const hero=`<div class="panel" style="padding:0;overflow:hidden"><div style="background:linear-gradient(160deg,#16301a,#3f6a1d);color:#fff;padding:22px 16px 18px;text-align:center"><div style="display:inline-block;border:3px solid rgba(255,255,255,.85);border-radius:50%;line-height:0;overflow:hidden">${ph}</div><h2 style="margin:10px 0 2px;color:#fff;font-size:24px">${esc(ci.full||n)}</h2>${lat?`<div dir="auto" style="opacity:.85">${esc(lat)}</div>`:""}${cur?`<div data-nodecor="1" style="margin-top:10px;display:inline-flex;gap:8px;align-items:center;background:rgba(255,255,255,.15);padding:6px 14px;border-radius:999px">${logoImg(cur,26)}<b>${esc(cur)}</b></div>`:""}<div style="margin-top:8px;opacity:.9">مدرب</div></div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px 12px 0">${statTile(T.p,"مباريات")}${statTile(T.w,"فوز")}${statTile(T.d,"تعادل")}</div>
+    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:8px 12px 12px">${statTile(T.l,"خسارة")}${statTile(T.p?Math.round(100*T.w/T.p)+"%":"-","نسبة الفوز")}</div>
+    ${tb?tb.outerHTML:""}${lab?`<div style="padding:0 12px 12px">${lab.outerHTML}</div>`:""}</div>`;
+    const tmp=document.createElement("template");tmp.innerHTML=hero;old.replaceWith(tmp.content);
+    h=t.innerHTML;
+  }
+  h+=newsPanel(newsAbout([n]),n)}}catch(_){}return h}}
 
 /* مشاركة الخبر + رابط مباشر */
 document.addEventListener("click",async e=>{
