@@ -184,7 +184,7 @@ function detail(p){
 }
 
 const CI=n=>S.clubinfo.find(x=>x.id===slug(n))||{};
-const cdisp=n=>{const i=CI(n),lg=i.logo&&String(i.logo).startsWith("data:image/")?`<img src="${esc(i.logo)}" alt="" width="20" height="20" style="width:20px;height:20px;border-radius:50%;object-fit:contain;background:#fff;vertical-align:middle;margin-inline-end:5px">`:"";return lg+esc(i.ar||n)+(i.lat?`<br><span class="muted" dir="ltr" style="font-size:10.5px;font-weight:400">${esc(i.lat)}</span>`:"")};
+let cdisp=n=>{const i=CI(n),lg=i.logo&&String(i.logo).startsWith("data:image/")?`<img src="${esc(i.logo)}" alt="" width="20" height="20" style="width:20px;height:20px;border-radius:50%;object-fit:contain;background:#fff;vertical-align:middle;margin-inline-end:5px">`:"";return lg+esc(i.ar||n)+(i.lat?`<br><span class="muted" dir="ltr" style="font-size:10.5px;font-weight:400">${esc(i.lat)}</span>`:"")};
 function vClubs(){
   const seasons=[...new Set(S.ST.map(x=>x.season))].sort();
   let h=`<div class="bar">${seasonSelect("f-cs",S.cstand,false,seasons.length?seasons:SEASONS)}</div>`;
@@ -395,7 +395,8 @@ function vNT0(){
   {const g=S.P.filter(p=>p.pos==="حارسة مرمى"&&p.ntCs>0).sort((a,b)=>b.ntCs-a.ntCs||b.ntCaps-a.ntCaps);h+=`<div class="panel"><h2>نظافة الشباك (الحارسات)</h2>${g.length?`<table class="mini">${g.map((p,i)=>`<tr data-ntpl="${esc(p.id)}" style="cursor:pointer"><td>${i+1}</td><td class="l">${esc(p.name)} ✎</td><td><b>${p.ntCs}</b> شباك نظيفة</td></tr>`).join("")}</table>`:`<span class="muted">لا بيانات. حدّد مركز الحارسة «حارسة مرمى» ثم أدخل رصيدها بالضغط على اسمها في الجدول أعلاه.</span>`}<p class="muted" style="margin:6px 0 0">تُحسب تلقائياً من مباريات المنتخب المسجلة (الحارسة المشاركة والمنتخب لم يتلقَّ هدفاً) + الرصيد.</p></div>`;}
   const ag=ntAges();
   const old=[...ag].sort((a,b)=>b.max.a-a.max.a).slice(0,5),yg=[...ag].sort((a,b)=>a.min.a-b.min.a).slice(0,5);
-  h+=`<div class="cols"><div class="panel"><h2>أكبر لاعبة في تاريخ المنتخب</h2>${old.length?`<table class="mini mini2">${old.map((r,i)=>`<tr data-ntpl="${esc(r.id||"")}" style="cursor:pointer"><td>${i+1}</td><td class="l">${esc(r.name)} ✎</td><td>${fmtAge(r.max.a)}</td><td class="muted">ضد ${esc(r.max.m.opp)} ${esc(r.max.m.date)}</td></tr>`).join("")}</table>`:`<span class="muted">تحتاج تاريخ ميلاد اللاعبات ومباريات فيها تشكيلة.</span>`}</div><div class="panel"><h2>أصغر لاعبة في تاريخ المنتخب</h2>${yg.length?`<table class="mini mini2">${yg.map((r,i)=>`<tr data-ntpl="${esc(r.id||"")}" style="cursor:pointer"><td>${i+1}</td><td class="l">${esc(r.name)} ✎</td><td>${fmtAge(r.min.a)}</td><td class="muted">ضد ${esc(r.min.m.opp)} ${esc(r.min.m.date)}</td></tr>`).join("")}</table>`:`<span class="muted">تحتاج تاريخ ميلاد اللاعبات ومباريات فيها تشكيلة.</span>`}</div></div>`;
+  const agT=(arr,k)=>arr.length?`<div class="tbl"><table class="fit2" style="table-layout:fixed;width:100%"><colgroup><col style="width:8%"><col style="width:30%"><col style="width:30%"><col style="width:32%"></colgroup><thead><tr><th>#</th><th class="l">اللاعبة</th><th>العمر</th><th class="l">الخصم والتاريخ</th></tr></thead><tbody>${arr.map((r,i)=>`<tr data-ntpl="${esc(r.id||"")}" style="cursor:pointer"><td>${i+1}</td><td class="l">${esc(r.name)}${S.admin?" ✎":""}</td><td style="font-size:12.5px;line-height:1.5">${fmtAge(r[k].a)}</td><td class="l" style="font-size:13px;line-height:1.4">${esc(r[k].m.opp)}<br><span class="muted" style="font-size:11px;direction:ltr;display:inline-block">${esc(r[k].m.date)}</span></td></tr>`).join("")}</tbody></table></div>`:`<span class="muted">تحتاج تاريخ ميلاد اللاعبات ومباريات فيها تشكيلة.</span>`;
+  h+=`<div class="panel"><h2>أكبر لاعبة في تاريخ المنتخب</h2>${agT(old,"max")}</div><div class="panel"><h2>أصغر لاعبة في تاريخ المنتخب</h2>${agT(yg,"min")}</div>`;
   const nob=[...new Map(S.nt.flatMap(m=>(m.played||[]).map(x=>[x.pid,x]))).values()].map(x=>S.P.find(z=>z.id===x.pid)).filter(q=>q&&!q.birth).slice(0,40);
   if(nob.length)h+=`<div class="panel"><h2>تواريخ ميلاد ناقصة (${nob.length})</h2><p class="muted" style="margin:0 0 8px">يُحفظ التاريخ تلقائياً بمجرد اختياره، ويمكنك ملء عدة لاعبات تباعاً. تُحسب به أكبر وأصغر لاعبة.</p>${nob.map(q=>`<form class="bar" data-form="ntbirth" data-id="${esc(q.id)}" style="margin:4px 0"><span style="flex:1">${esc(q.name)}</span><input name="birth" type="date" required><button class="btn ghost">حفظ</button></form>`).join("")}</div>`;
   h+=`<h2 class="sec" style="margin-top:18px">المدربون: الحاليون والسابقون</h2>`;
@@ -3188,6 +3189,31 @@ function moveTeamNews(){
 {const _rm=render0;render0=function(){_rm();try{moveTeamNews()}catch(_){}}}
 
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-gotr]");if(!t)return;const f=document.querySelector('form[data-form="transfer"]');const pn=f&&f.closest(".panel");if(pn)pn.scrollIntoView({behavior:"smooth",block:"start"});else toast("افتح بروفيل اللاعبة كمدير")});
+
+/* ترتيب الأندية: ربط الأسماء غير المسجلة (للمدير) */
+const _knownClub=n=>{const k=_nm(n||"");return (S.clubs||[]).some(c=>_nm(c.name)===k)||(S.clubinfo||[]).some(x=>x.ext&&!x.nat&&(_nm(x.ar||x.name||"")===k))};
+{const _cd=cdisp;cdisp=function(n){const h=_cd(n);if(!S.admin||!n||_knownClub(n))return h;return `<span>${h}</span> <button type="button" class="btn ghost" data-lk="${esc(n)}" style="padding:1px 7px;font-size:12px">🔗 ربط</button>`}}
+function lkDraw(){
+  const s=S.lk;let ov=document.getElementById("lk-ov");
+  if(!s){ov&&ov.remove();return}
+  if(!ov){ov=document.createElement("div");ov.id="lk-ov";ov.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:10000;overflow:auto;padding:14px";document.body.appendChild(ov)}
+  const names=[...new Set([...(S.clubs||[]).map(c=>c.name),...(S.clubinfo||[]).filter(x=>x.ext&&!x.nat).map(x=>x.ar||x.name)].filter(x=>x&&x!==s.old))].sort((a,b)=>a.localeCompare(b,"ar"));
+  ov.innerHTML=`<div style="max-width:520px;margin:30px auto;background:var(--bg,#fff);border-radius:14px;padding:14px"><h2 style="margin:0 0 6px">🔗 ربط اسم فريق</h2>
+  <div class="note" style="margin:6px 0">الاسم غير المسجل: <b>${esc(s.old)}</b></div>
+  <label>هو نفس الفريق: <select id="lk-to"><option value="">اختر الفريق المسجل</option>${names.map(n=>`<option>${esc(n)}</option>`).join("")}</select></label>
+  <p class="muted" style="font-size:13px">غادي يتبدل <b>${esc(s.old)}</b> بالاسم لي تختار فكل البيانات (اللاعبات، الترتيب، الألقاب، المدربون).</p>
+  <div class="bar"><button type="button" class="btn" data-lkgo="1">ربط</button><button type="button" class="btn ghost" data-lknew="1">➕ فريق جديد بهذا الاسم</button><button type="button" class="btn ghost" data-lkx="1">إلغاء</button></div></div>`;
+}
+document.addEventListener("click",async e=>{
+  const t=e.target.closest&&e.target.closest("[data-lk],[data-lkgo],[data-lknew],[data-lkx]");if(!t||!S.admin)return;
+  e.stopPropagation();e.preventDefault();
+  if(t.dataset.lk){S.lk={old:t.dataset.lk};lkDraw();return}
+  if(t.dataset.lkx){S.lk=null;lkDraw();return}
+  const s=S.lk;if(!s)return;
+  if(t.dataset.lkgo){const to=(document.getElementById("lk-to")||{}).value;if(!to){toast("اختر الفريق");return}
+    S.lk=null;lkDraw();try{await relinkClub(s.old,to)}catch(_){toast("تعذّر الربط")};return}
+  if(t.dataset.lknew){S.lk=null;lkDraw();try{await w(()=>S.db.doc("clubs/"+slug(s.old)).set({name:s.old,coach:""}));toast("تم تسجيل الفريق ✓")}catch(_){toast("تعذّر الحفظ")}}
+},true);
 S.lang="ar";try{localStorage.removeItem("dmclang")}catch(_){}
 
 render();
