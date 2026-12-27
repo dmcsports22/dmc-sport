@@ -2538,8 +2538,10 @@ document.addEventListener("submit",async e=>{
   if(old){
     const ci=cinfo(n),rows=S.CO.filter(c=>c.name===n);
     const T=rows.reduce((a,c)=>({p:a.p+num(c.p),w:a.w+num(c.w),d:a.d+num(c.d),l:a.l+num(c.l)}),{p:0,w:0,d:0,l:0});
+    try{const nr=ntCoachRows().find(x=>x.name===n);if(nr){T.p+=num(nr.p);T.w+=num(nr.w);T.d+=num(nr.d);T.l+=num(nr.l)}}catch(_){}
     const last=[...rows].sort((a,b)=>(b.season||"").localeCompare(a.season||""))[0],cur=ci.club||(last&&last.club)||"";
     const tb=old.querySelector("table.mini"),lab=old.querySelector("label.lab");
+    if(tb)[...tb.rows].forEach(r=>{if(/مع المنتخب/.test(r.cells[0]&&r.cells[0].textContent))r.remove()});
     if(tb)tb.setAttribute("style","margin:0 12px 12px;width:calc(100% - 24px)");
     if(tb&&tb.rows.length){const tr=tb.insertRow(1);tr.innerHTML=`<td class="l muted">الجنسية</td><td class="l">${ci.nat?flag(ci.nat)+" "+esc(ci.nat):"غير مسجلة"}</td>`}
     const ph=ci.photo&&String(ci.photo).startsWith("data:image/")?`<img src="${esc(ci.photo)}" alt="" width="112" height="112" style="width:112px;height:112px;border-radius:50%;object-fit:cover">`:`<div style="width:112px;height:112px;border-radius:50%;background:rgba(255,255,255,.2);display:grid;place-items:center;font-size:44px">👤</div>`;
