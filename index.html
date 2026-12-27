@@ -1856,14 +1856,14 @@ document.addEventListener("click",e=>{
 document.addEventListener("submit",async e=>{
   const f=e.target.closest&&e.target.closest("form[data-cief]");if(!f)return;e.preventDefault();
   if(!S.admin||!S.cie)return;const n=S.cie,i=CI(n),d=Object.fromEntries(new FormData(f));
-  try{await w(()=>S.db.doc("clubinfo/"+slug(n)).set({key:n,ar:(d.ar||"").trim(),lat:(d.lat||"").trim(),logo:i.logo||""}));toast("تم الحفظ ✓")}catch(_){toast("تعذّر الحفظ")}
+  try{await w(()=>S.db.doc("clubinfo/"+slug(n)).set({key:n,ar:(d.ar||"").trim(),lat:(d.lat||"").trim(),logo:i.logo||"",...(i.country?{country:i.country}:{}),...(i.leagues?{leagues:i.leagues}:{})}));toast("تم الحفظ ✓")}catch(_){toast("تعذّر الحفظ")}
 });
 document.addEventListener("change",async e=>{
   const t=e.target;if(!t||!t.dataset||!t.dataset.cielogo||!t.files||!t.files[0]||!S.admin||!S.cie)return;
   const n=S.cie,i=CI(n);
   try{
     const url=await new Promise((res,rej)=>{const img=new Image(),r=new FileReader();r.onload=()=>{img.onload=()=>{const k=Math.min(1,260/Math.max(img.width,img.height));const cv=document.createElement("canvas");cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);res(cv.toDataURL("image/png"))};img.onerror=rej;img.src=r.result};r.onerror=rej;r.readAsDataURL(t.files[0])});
-    await w(()=>S.db.doc("clubinfo/"+slug(n)).set({key:n,ar:i.ar||"",lat:i.lat||"",logo:url}));toast("تم حفظ الشعار ✓");t.value="";
+    await w(()=>S.db.doc("clubinfo/"+slug(n)).set({key:n,ar:i.ar||"",lat:i.lat||"",logo:url,...(i.country?{country:i.country}:{}),...(i.leagues?{leagues:i.leagues}:{})}));toast("تم حفظ الشعار ✓");t.value="";
   }catch(_){toast("تعذّر حفظ الشعار")}
 });
 
@@ -2206,7 +2206,7 @@ document.addEventListener("submit",async e=>{
   if(S.clubs.some(c=>c.name===ar)||(S.clubinfo||[]).some(c=>c.id===id&&!c.ext)){toast("هذا الفريق موجود أصلاً");return}
   let logo="";const file=f.querySelector('input[type=file]');
   try{if(file&&file.files&&file.files[0])logo=await shrink(file.files[0])}catch(_){toast("تعذّر قراءة الصورة");return}
-  try{await w(()=>S.db.doc("clubinfo/"+id).set({key:ar,ar,lat:(d.lat||"").trim(),country:(d.country||"").trim(),logo,ext:true}));
+  try{await w(()=>S.db.doc("clubinfo/"+id).set({key:ar,ar,lat:(d.lat||"").trim(),country:(d.country||"").trim(),logo,ext:true,...(((S.clubinfo||[]).find(x=>x.id===id)||{}).leagues?{leagues:(S.clubinfo.find(x=>x.id===id)).leagues}:{})}));
     toast("أُضيف الفريق ✓");f.reset();S.xt=id;S.pl=null;S.club=null;S.tab="equipes";render();scrollTo(0,0)}catch(_){}
 });
 document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("[data-tab]"))S.xt=null},true);
@@ -2656,7 +2656,7 @@ document.addEventListener("submit",async e=>{
 document.addEventListener("submit",async e=>{
   const f=e.target.closest&&e.target.closest("form[data-clat]");if(!f)return;e.preventDefault();if(!S.admin)return;
   const n=f.dataset.clat,i=CI(n),lat=(new FormData(f).get("lat")||"").trim();
-  try{await w(()=>S.db.doc("clubinfo/"+slug(n)).set({key:n,ar:i.ar||"",lat,logo:i.logo||""}));toast("تم الحفظ ✓")}catch(_){toast("تعذّر الحفظ")}
+  try{await w(()=>S.db.doc("clubinfo/"+slug(n)).set({key:n,ar:i.ar||"",lat,logo:i.logo||"",...(i.country?{country:i.country}:{}),...(i.leagues?{leagues:i.leagues}:{})}));toast("تم الحفظ ✓")}catch(_){toast("تعذّر الحفظ")}
 });
 
 /* ============ بحث عام عن أي بروفيل ============ */
@@ -3214,6 +3214,53 @@ document.addEventListener("click",async e=>{
     S.lk=null;lkDraw();try{await relinkClub(s.old,to)}catch(_){toast("تعذّر الربط")};return}
   if(t.dataset.lknew){S.lk=null;lkDraw();try{await w(()=>S.db.doc("clubs/"+slug(s.old)).set({name:s.old,coach:""}));toast("تم تسجيل الفريق ✓")}catch(_){toast("تعذّر الحفظ")}}
 },true);
+
+/* بروفيل الفريق: البلد والبطولات */
+const D1_LEAGUE="القسم الأول (البطولة الوطنية للسيدات)";
+function teamInfoCtx(){
+  if(S.tab!=="equipes"||S.pl||S.ntp)return null;
+  if(S.club){const c=S.clubs.find(x=>x.id===S.club);if(c)return {name:c.name,d1:true}}
+  if(S.xt){const c=(S.clubinfo||[]).find(x=>x.id===S.xt);if(c&&!c.nat)return {name:c.ar||c.key||c.id,d1:false}}
+  return null;
+}
+function teamInfoHTML(cx){
+  const i=(S.clubinfo||[]).find(x=>x.id===slug(cx.name))||(S.clubinfo||[]).find(x=>x.id===S.xt)||{};
+  const key=_nm(cx.name),country=i.country||(cx.d1?"المغرب":"");
+  const manual=Array.isArray(i.leagues)?i.leagues:[];
+  const cids=[...new Set((S.cmatches||[]).filter(m=>_nm(m.home)===key||_nm(m.away)===key).map(m=>m.comp))];
+  const auto=cids.map(id=>(S.comps||[]).find(c=>c.id===id)).filter(Boolean);
+  const chips=[];
+  if(cx.d1)chips.push(`<span class="chip" style="cursor:default">${esc(D1_LEAGUE)}</span>`);
+  auto.forEach(c=>chips.push(`<button type="button" class="chip" data-tcomp="${esc(c.id)}">${esc(c.name)}</button>`));
+  manual.forEach((n,k)=>chips.push(`<span class="chip" style="cursor:default">${esc(n)}${S.admin?` <a href="#" data-tlrm="${k}" style="margin-inline-start:4px;text-decoration:none">✕</a>`:""}</span>`));
+  const allc=[...new Set([...(S.comps||[]).map(c=>c.name),...(S.clubinfo||[]).flatMap(x=>x.leagues||[]),D1_LEAGUE])];
+  const ctr=[...new Set([...(S.clubinfo||[]).map(x=>x.country).filter(Boolean),"المغرب"])];
+  const adm=S.admin?`<div class="grid" style="margin-top:10px"><label>البلد<input id="ti-country" list="dl-ti-c" value="${esc(i.country||"")}" placeholder="${esc(country||"مثال: السعودية")}"></label><label>إضافة بطولة<input id="ti-league" list="dl-ti-l" placeholder="مثال: الدوري السعودي الممتاز للسيدات"></label><datalist id="dl-ti-c">${ctr.map(x=>`<option value="${esc(x)}">`).join("")}</datalist><datalist id="dl-ti-l">${allc.map(x=>`<option value="${esc(x)}">`).join("")}</datalist><div style="grid-column:1/-1"><button type="button" class="btn" data-tisave="${esc(cx.name)}">حفظ البلد / إضافة البطولة</button></div></div>`:"";
+  return `<div class="panel" id="tinfo"><h2>ℹ️ معلومات الفريق</h2><div style="margin:4px 0"><b>🌍 البلد:</b> ${country?esc(country):'<span class="muted">غير محدد</span>'}</div><div style="margin:8px 0 4px"><b>🏆 البطولات:</b></div><div class="bar" style="flex-wrap:wrap">${chips.join("")||'<span class="muted">لا بطولات مسجلة بعد</span>'}</div>${adm}</div>`;
+}
+function injectTeamInfo(){
+  const v=document.getElementById("view");if(!v)return;const old=document.getElementById("tinfo");old&&old.remove();
+  const cx=teamInfoCtx();if(!cx)return;
+  const first=v.querySelector(":scope > .panel");const html=teamInfoHTML(cx);
+  if(first)first.insertAdjacentHTML("afterend",html);else v.insertAdjacentHTML("afterbegin",html);
+}
+{const _rt=render0;render0=function(){_rt();try{injectTeamInfo()}catch(_){}}}
+document.addEventListener("click",async e=>{
+  const t=e.target.closest&&e.target.closest("[data-tcomp],[data-tisave],[data-tlrm]");if(!t)return;
+  if(t.dataset.tcomp){S.tab="comp";S.cm=t.dataset.tcomp;S.club=null;S.xt=null;S.csub="res";render();window.scrollTo(0,0);return}
+  if(!S.admin)return;e.preventDefault();
+  const cx=teamInfoCtx();if(!cx)return;
+  const i=(S.clubinfo||[]).find(x=>x.id===slug(cx.name))||(S.clubinfo||[]).find(x=>x.id===S.xt)||{};
+  const {id:_i,...rest}=i;const id=i.id||slug(cx.name);
+  const leagues=[...(Array.isArray(i.leagues)?i.leagues:[])];
+  let country=i.country||"";
+  if(t.dataset.tlrm){leagues.splice(+t.dataset.tlrm,1)}
+  else{
+    const c=(document.getElementById("ti-country")||{}).value;if(c!==undefined&&c.trim())country=c.trim();
+    const l=((document.getElementById("ti-league")||{}).value||"").trim();if(l&&!leagues.includes(l))leagues.push(l);
+  }
+  try{await w(()=>S.db.doc("clubinfo/"+id).set({key:rest.key||cx.name,ar:rest.ar||"",lat:rest.lat||"",logo:rest.logo||"",...rest,country,leagues}));toast("تم الحفظ ✓")}catch(_){toast("تعذّر الحفظ")}
+});
 S.lang="ar";try{localStorage.removeItem("dmclang")}catch(_){}
 
 render();
