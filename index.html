@@ -1743,20 +1743,33 @@ document.addEventListener("submit",async e=>{
 function newsLink(){
   if(S.tab!=="news")return;const root=document.querySelector("#view");if(!root)return;
   const arts=root.querySelectorAll("article.panel h2,article.panel p");if(!arts.length)return;
-  const m=new Map();(S.P||[]).forEach(p=>{const n=String(p.name||"").trim();if(n.length>=5&&!m.has(n))m.set(n,p.id)});
+  const NZ=x=>String(x||"").replace(/[أإآ]/g,"ا").replace(/[کك]/g,"ك").replace(/[یىي]/g,"ي").replace(/ة/g,"ه").replace(/[\u064B-\u0652\u0640]/g,"").replace(/\s+/g," ").trim();
+  const m=new Map();const add=(n,attr,val)=>{n=String(n||"").trim();if(n.length<5)return;const k=NZ(n);if(!m.has(k))m.set(k,{n,attr,val})};
+  (S.P||[]).forEach(p=>add(p.name,"gpl",p.id));
+  (S.clubs||[]).forEach(c=>add(c.name,"gclub",c.id));
+  (S.clubinfo||[]).forEach(c=>{if(c.nat||!c.ext)return;[c.key,c.ar].forEach(n=>add(n,"xt",c.id))});
+  const cn=new Set();(S.CO||[]).forEach(c=>cn.add(c.name));(S.coachinfo||[]).forEach(c=>{if(c.full)cn.add(c.full)});(S.coachinfo||[]).forEach(c=>{const o=(S.CO||[]).find(x=>slug(x.name)===c.id);if(o)cn.add(o.name)});
+  cn.forEach(n=>add(n,"gco",n));
   if(!m.size)return;
-  const names=[...m.keys()].sort((a,b)=>b.length-a.length).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"));
-  const rx=new RegExp("("+names.join("|")+")","g");
+  const cls=ch=>({"ا":"[اأإآ]","ك":"[كک]","ي":"[يىی]","ه":"[هة]"}[ch]||ch.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"));
+  const pats=[...m.keys()].sort((a,b)=>b.length-a.length).map(k=>[...k].map(cls).join(""));
+  const rx=new RegExp("("+pats.join("|")+")","g");
   arts.forEach(el=>{
     if(el.dataset.nl)return;el.dataset.nl="1";
     const tw=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),list=[];let n;
-    while(n=tw.nextNode()){if(n.parentElement.closest("[data-gpl]"))continue;rx.lastIndex=0;if(rx.test(n.nodeValue))list.push(n)}
+    while(n=tw.nextNode()){if(n.parentElement.closest("[data-gpl],[data-gclub],[data-xt],[data-gco]"))continue;rx.lastIndex=0;if(rx.test(n.nodeValue))list.push(n)}
     list.forEach(n=>{const t=n.nodeValue,fr=document.createDocumentFragment();let last=0,mt;rx.lastIndex=0;
       while(mt=rx.exec(t)){if(mt.index>last)fr.appendChild(document.createTextNode(t.slice(last,mt.index)));
-        const s=document.createElement("span");s.dataset.gpl=m.get(mt[0]);s.textContent=mt[0];s.style.cssText="color:var(--accent);text-decoration:underline;cursor:pointer;font-weight:700";fr.appendChild(s);last=mt.index+mt[0].length}
+        const e=m.get(NZ(mt[0]));const s=document.createElement("span");
+        if(e){s.dataset[e.attr==="gpl"?"gpl":e.attr==="gclub"?"gclub":e.attr==="xt"?"xt":"gco"]=e.val}
+        s.textContent=mt[0];s.style.cssText="color:var(--accent);text-decoration:underline;cursor:pointer;font-weight:700";fr.appendChild(s);last=mt.index+mt[0].length}
       if(last<t.length)fr.appendChild(document.createTextNode(t.slice(last)));n.replaceWith(fr)});
   });
 }
+document.addEventListener("click",e=>{
+  const t=e.target.closest&&e.target.closest("[data-gco]");if(!t||e.target.closest("a,button,input,select,textarea"))return;
+  S.ret=S.tab;S.tab="d1st";S.d1sx="coachs";S.cp=t.dataset.gco;S.pl=null;S.club=null;S.xt=null;render();scrollTo(0,0);
+});
 {const _rn=render0;render0=function(){_rn();try{newsLink()}catch(_){}}}
 
 /* مساهم: اقتراح صورة لاعبة/مدرب (تمر عبر مصادقة المدير) */
