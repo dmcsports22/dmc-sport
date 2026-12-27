@@ -2717,8 +2717,6 @@ document.addEventListener("submit",async e=>{
         const prevN=exP&&(exP.nteams||[])[0];
         if(prevN&&prevN!==club&&!confirm("هذه اللاعبة مسجلة في منتخب «"+prevN+"». اللاعبة لا تكون إلا في منتخب واحد.\nننقلوها إلى «"+club+"» ؟"))return;
         const up={nteams:[club]};
-        if(!exP||!exP.nationality)up.nationality=club;
-        else if(_nm(exP.nationality)!==_nm(club)&&confirm("جنسية هذه اللاعبة الآن: "+exP.nationality+"\nنبدلوها إلى: "+club+" ؟\n(لاعبة المنتخب خاصها جنسية المنتخب)"))up.nationality=club;
         if(exP){if(d.pos&&!exP.pos)up.pos=d.pos;if(d.num&&!exP.num)up.num=num(d.num);if(d.birth&&!exP.birth)up.birth=d.birth;await w(()=>S.db.doc("players/"+exP.id).update(up))}
         else await w(()=>S.db.doc("players/"+id).set({name,nameAr:name,seasons:{},...(d.pos?{pos:d.pos}:{}),...(d.birth?{birth:d.birth}:{}),...(d.num?{num:num(d.num)}:{}),...up}));
       }
@@ -3113,7 +3111,6 @@ function _luRoster(n){
   if(_isMar(n)){
     const ids=new Set();(S.nt||[]).forEach(m=>(m.played||[]).forEach(x=>ids.add(x.pid)));
     const more=S.P.filter(p=>ids.has(p.id)&&!L.includes(p));L=[...L,...more];
-    if(!L.length)L=S.P.filter(p=>_nm(p.nationality||"")===key);
   }
   return L;
 }
