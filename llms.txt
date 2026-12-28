@@ -1,0 +1,7 @@
+# DMC SPORT
+> موقع إحصائيات كرة القدم النسائية المغربية (القسم الأول، المنتخب، الهدافات، الترتيب) — dmcsport.ma
+
+## صفحات
+- [خريطة الموقع](https://dmcsport.ma/sitemap.html)
+- [ترتيب القسم الأول](https://dmcsport.ma/classement/d1/)
+- [أفضل الهدافات](https://dmcsport.ma/buteuses/d1/)
