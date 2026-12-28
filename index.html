@@ -386,7 +386,7 @@ function vNT0(){
   const msY=cur==="all"?ms:ms.filter(m=>yr(m)===cur);
   {let w=0,d=0,l=0,g=0,c=0;msY.forEach(m=>{const a=num(m.gf),b=num(m.ga);g+=a;c+=b;a>b?w++:a<b?l++:d++});
   h+=`<div class="chips" style="margin:10px 0">${["all",...ys].map(y=>`<button type="button" class="chip${cur===y?" on":""}" data-nty="${y}"${cur===y?' style="background:var(--accent);color:var(--accent-ink)"':""}>${y==="all"?"الكل":y} <small>(${y==="all"?ms.length:ms.filter(m=>yr(m)===y).length})</small></button>`).join("")}</div><p class="muted" style="margin:0 0 8px">${cur==="all"?"كل السنوات":"سنة "+cur}: ${msY.length} مباراة · ${w} فوز · ${d} تعادل · ${l} خسارة · الأهداف ${g}-${c}</p>`;}
-  h+=(msY.length?"":`<div class="empty">لا مباريات في هذه السنة.</div>`)+msY.map(m=>`<div class="match"><div class="score"><div class="t">${fl("المغرب")}المغرب</div><div class="r">${num(m.gf)} - ${num(m.ga)}</div><div class="t">${fl(m.opp)}${esc(m.opp)}</div></div><div class="sc"><div>${esc(m.date||"")} · ${esc(m.comp||"")} · ${VEN[m.venue]||""}${m.stadium?` · 🏟️ ${esc(m.stadium)}`:""}</div><div>${m.coach?`المدرب: ${esc(m.coach)}`:""}</div></div>${refHTML(m)}<div class="muted" style="margin-top:6px;font-size:14px">${(m.xi||m.played||[]).length?(ntPitchH(m)||`الأساسيات: ${esc((m.xi||m.played||[]).map(pname).join("، "))}`):"لا توجد تشكيلة بعد"}${ntListsH(m)}</div><button class="btn ghost" data-ntedit="${esc(m.id)}" style="margin-top:8px">تعديل</button></div>`).join("");
+  h+=(msY.length?"":`<div class="empty">لا مباريات في هذه السنة.</div>`)+msY.map(m=>`<div class="match">${ntSc(m)}<div class="sc"><div>${esc(m.date||"")} · ${esc(m.comp||"")} · ${VEN[m.venue]||""}${m.stadium?` · 🏟️ ${esc(m.stadium)}`:""}</div><div>${m.coach?`المدرب: ${esc(m.coach)}`:""}</div></div>${refHTML(m)}<div class="muted" style="margin-top:6px;font-size:14px">${(m.xi||m.played||[]).length?(ntPitchH(m)||`الأساسيات: ${esc((m.xi||m.played||[]).map(pname).join("، "))}`):"لا توجد تشكيلة بعد"}${ntListsH(m)}</div><button class="btn ghost" data-ntedit="${esc(m.id)}" style="margin-top:8px">تعديل</button></div>`).join("");
   const pl=S.P.filter(p=>p.ntCaps>0||p.ntMin>0||p.ntGoals>0).sort((a,b)=>b.ntCaps-a.ntCaps||b.ntMin-a.ntMin||b.ntGoals-a.ntGoals).slice(0,250);
   const co=ntCoachRows(),CP=ntCoachPl();
   h+=`<h2 class="sec" style="margin-top:18px">ترتيب اللاعبات حسب عدد المباريات</h2>`;
@@ -1170,6 +1170,8 @@ function vJornees(){
   if(i>=0)h=h.slice(0,i)+lockNote("هدافات الموسم والتفاصيل للمسجلين");
   return h;
 }
+function ntSc(m){const away=m.venue==="a",mo=`<div class="t">${fl("المغرب")}المغرب</div>`,op=`<div class="t">${fl(m.opp)}${esc(m.opp)}</div>`;
+  return away?`<div class="score">${op}<div class="r">${num(m.ga)} - ${num(m.gf)}</div>${mo}</div>`:`<div class="score">${mo}<div class="r">${num(m.gf)} - ${num(m.ga)}</div>${op}</div>`}
 function vNT(){
   if(canSee())return vNT0();
   const ms=[...S.nt].sort((a,b)=>(b.date||"").localeCompare(a.date||""));
@@ -1180,7 +1182,7 @@ function vNT(){
   let w=0,d=0,l=0,g=0,c=0;msY.forEach(m=>{const a=num(m.gf),b=num(m.ga);g+=a;c+=b;a>b?w++:a<b?l++:d++});
   let h=`<div class="panel"><h2>${fl("المغرب")}المنتخب المغربي النسوي</h2><p class="muted" style="margin:0">${ms.length} مباراة مسجلة</p></div>`;
   h+=`<div class="chips" style="margin:10px 0">${["all",...ys].map(y=>`<button type="button" class="chip${cur===y?" on":""}" data-nty="${y}"${cur===y?' style="background:var(--accent);color:var(--accent-ink)"':""}>${y==="all"?"الكل":y} <small>(${y==="all"?ms.length:ms.filter(m=>yr(m)===y).length})</small></button>`).join("")}</div><p class="muted" style="margin:0 0 8px">${cur==="all"?"كل السنوات":"سنة "+cur}: ${msY.length} مباراة · ${w} فوز · ${d} تعادل · ${l} خسارة · الأهداف ${g}-${c}</p>`;
-  h+=(msY.length?"":`<div class="empty">لا مباريات في هذه السنة.</div>`)+msY.map(m=>`<div class="match"><div class="score"><div class="t">${fl("المغرب")}المغرب</div><div class="r">${num(m.gf)} - ${num(m.ga)}</div><div class="t">${fl(m.opp)}${esc(m.opp)}</div></div><div class="sc"><div>${esc(m.date||"")} · ${esc(m.comp||"")} · ${VEN[m.venue]||""}</div></div></div>`).join("");
+  h+=(msY.length?"":`<div class="empty">لا مباريات في هذه السنة.</div>`)+msY.map(m=>`<div class="match">${ntSc(m)}<div class="sc"><div>${esc(m.date||"")} · ${esc(m.comp||"")} · ${VEN[m.venue]||""}${m.stadium?` · 🏟️ ${esc(m.stadium)}`:""}</div></div></div>`).join("");
   return h+lockNote("التشكيلات والهدافات والمدربون وترتيب اللاعبات للمسجلين");
 }
 Object.assign(ISO,{"مالطا":"MT","مولدوفا":"MD","بولندا":"PL","إيرلندا":"IE","سلوفاكيا":"SK","البوسنة والهرسك":"BA","التشيك":"CZ","سويسرا":"CH","جامايكا":"JM","كوريا الجنوبية":"KR"});
@@ -3339,6 +3341,69 @@ function applyRoute(){
   _rr();
   if(!_routed&&S.P&&S.P.length&&(S.clubs||[]).length&&S.CO){_routed=true;try{if(applyRoute()){history.replaceState(null,"",location.pathname+location.search);render()}}catch(_){}}
 }}
+
+/* ================= بروفيل الملعب (مدينة، سعة، صورة، المباريات) ================= */
+Object.assign(S,{stadiums:[],stad:null,stadN:""});
+const stId=n=>slug(_nm(n));
+function stadLink(root){
+  if(!root)return;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode(n){
+    if(n.nodeValue.indexOf("🏟️")<0)return NodeFilter.FILTER_REJECT;
+    const p=n.parentElement;if(!p||p.closest("form,textarea,input,select,button,[data-stad],[data-nostad]"))return NodeFilter.FILTER_REJECT;
+    return NodeFilter.FILTER_ACCEPT}});
+  const list=[];let n;while(n=w.nextNode())list.push(n);
+  list.forEach(n=>{
+    const t=n.nodeValue,rx=/🏟️\s*([^·\n]+?)\s*(?=·|$)/g;let last=0,m,fr=null;
+    while(m=rx.exec(t)){
+      const nm=m[1].trim();if(!nm)continue;fr=fr||document.createDocumentFragment();
+      const st=m.index+m[0].indexOf(m[1]);
+      fr.appendChild(document.createTextNode(t.slice(last,st)));
+      const s=document.createElement("span");s.dataset.stad=nm;s.setAttribute("role","button");s.tabIndex=0;
+      s.style.cssText="cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px";s.textContent=nm;fr.appendChild(s);last=st+m[1].length}
+    if(fr){fr.appendChild(document.createTextNode(t.slice(last)));n.parentNode.replaceChild(fr,n)}
+  });
+}
+{const _rd=render0;render0=function(){_rd();try{stadLink($("#view"))}catch(e){}}}
+function stadMatches(key){
+  const out=[],ok=v=>v&&stId(v)===key;
+  (S.nt||[]).filter(m=>ok(m.stadium)).forEach(m=>{const hm=m.venue!=="a",played=m.gf!==""&&m.gf!=null&&m.ga!==""&&m.ga!=null;
+    out.push({date:m.date||"",comp:m.comp||"ودية",home:hm?"المغرب":m.opp,away:hm?m.opp:"المغرب",hg:played?(hm?num(m.gf):num(m.ga)):null,ag:played?(hm?num(m.ga):num(m.gf)):null,nt:true})});
+  (S.matches||[]).filter(m=>ok(m.venue)).forEach(m=>out.push({date:m.date||"",comp:"القسم الأول للسيدات",home:m.home,away:m.away,hg:m.hg===""?null:m.hg,ag:m.ag===""?null:m.ag}));
+  (S.cmatches||[]).filter(m=>ok(m.venue)).forEach(m=>{const c=(S.comps||[]).find(x=>x.id===m.comp);out.push({date:m.date||"",comp:(c?c.name:"")+(m.season?" "+m.season:""),home:m.home,away:m.away,hg:m.hg===""?null:m.hg,ag:m.ag===""?null:m.ag,city:m.vc||""})});
+  return out.sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+}
+function vStade(){
+  const key=S.stad,d=(S.stadiums||[]).find(x=>x.id===key)||{};const nm=d.name||S.stadN||"ملعب";
+  const ms=stadMatches(key);const city=d.city||(ms.find(m=>m.city)||{}).city||"";
+  const cap=num(d.capacity);
+  const img=d.image&&String(d.image).startsWith("data:image/")?`<img src="${esc(d.image)}" alt="" style="width:100%;max-height:240px;object-fit:cover;display:block">`:"";
+  let h=`<button class="btn ghost" data-stadb="1">‹ رجوع</button><div class="panel" style="padding:0;overflow:hidden">${img}<div style="background:linear-gradient(160deg,#16301a,#3f6a1d);color:#fff;padding:20px 16px;text-align:center"><div style="font-size:${img?"0":"40px"}">${img?"":"🏟️"}</div><h2 style="margin:6px 0 2px;color:#fff;font-size:24px">${esc(nm)}</h2>${city?`<div style="opacity:.9">📍 ${esc(city)}</div>`:""}</div><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:12px">${statTile(city||"—","المدينة")}${statTile(cap?cap.toLocaleString("en"):"—","السعة (متفرج)")}</div></div>`;
+  h+=`<div class="panel"><h2>⚽ المباريات التي لعبت في هذا الملعب</h2>${ms.length?ms.map(m=>`<div class="match" style="margin:0 0 8px"><div class="score"><div class="t">${esc(m.home)}</div><div class="r">${m.hg==null?"—":num(m.hg)+" - "+num(m.ag)}</div><div class="t">${esc(m.away)}</div></div><div class="sc"><div class="muted" style="text-align:center;font-size:13px" data-nostad="1">${esc(m.date||"")}${m.comp?" · "+esc(m.comp):""}</div></div></div>`).join(""):`<span class="muted">لا مباريات مسجلة في هذا الملعب بعد.</span>`}</div>`;
+  if(S.admin)h+=`<div class="panel"><h2>✏️ معلومات الملعب</h2><form class="grid" data-stadf="${esc(key)}"><label>الاسم<input name="name" value="${esc(nm)}" required maxlength="80"></label><label>المدينة<input name="city" value="${esc(city)}" maxlength="60"></label><label>السعة<input name="capacity" type="number" min="0" step="1" value="${cap||""}"></label><label>صورة الملعب<input name="image" type="file" accept="image/*"></label><div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap"><button class="btn">حفظ</button>${d.image?`<button type="button" class="btn ghost" data-stadrmimg="${esc(key)}">حذف الصورة</button>`:""}${d.id?`<button type="button" class="btn red" data-stadrm="${esc(key)}">حذف بروفيل الملعب</button>`:""}</div></form></div>`;
+  return h;
+}
+VIRT.stade=()=>canSee()?vStade():lockView();
+{const _nc=navCur;navCur=function(){return S.tab==="stade"?{id:"nt",sub:"res"}:_nc()}}
+document.addEventListener("click",async e=>{
+  const t=e.target.closest&&e.target.closest("[data-stad]");
+  if(t){const nm=t.dataset.stad,id=stId(nm);
+    if(S.admin&&!(S.stadiums||[]).some(x=>x.id===id)){try{await w(()=>S.db.doc("stadiums/"+id).set({name:nm,city:"",capacity:"",image:""}))}catch(_){}}
+    S.stadRet={tab:S.tab,xt:S.xt,pl:S.pl,club:S.club,cp:S.cp};S.stad=id;S.stadN=nm;S.tab="stade";render();scrollTo(0,0);return}
+  if(e.target.closest&&e.target.closest("[data-stadb]")){const r=S.stadRet||{tab:"nt"};S.tab=r.tab||"nt";S.xt=r.xt||null;S.pl=r.pl||null;S.club=r.club||null;S.cp=r.cp||null;S.stad=null;render();return}
+  const ri=e.target.closest&&e.target.closest("[data-stadrmimg]");
+  if(ri&&S.admin){try{await w(()=>S.db.doc("stadiums/"+ri.dataset.stadrmimg).update({image:""}));toast("تم الحذف");render()}catch(_){}return}
+  const rd=e.target.closest&&e.target.closest("[data-stadrm]");
+  if(rd&&S.admin){if(!confirm("حذف بروفيل الملعب؟ (المباريات لا تُحذف)"))return;try{await w(()=>S.db.doc("stadiums/"+rd.dataset.stadrm).delete());toast("تم الحذف");render()}catch(_){}}
+});
+document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.dataset&&e.target.dataset.stad){e.preventDefault();e.target.click()}});
+document.addEventListener("submit",async e=>{
+  const f=e.target.closest&&e.target.closest("form[data-stadf]");if(!f)return;e.preventDefault();if(!S.admin)return;
+  const d=Object.fromEntries(new FormData(f)),id=f.dataset.stadf,old=(S.stadiums||[]).find(x=>x.id===id)||{};
+  let image=old.image||"";const file=f.querySelector('input[type=file]');
+  try{if(file&&file.files&&file.files[0])image=await shrink(file.files[0])}catch(_){toast("تعذّر قراءة الصورة");return}
+  const {id:_i,...rest}=old;
+  try{await w(()=>S.db.doc("stadiums/"+id).set({...rest,name:(d.name||"").trim(),city:(d.city||"").trim(),capacity:d.capacity===""?"":num(d.capacity),image}));S.stadN=(d.name||"").trim();toast("تم الحفظ ✓");render()}catch(_){}
+});
 S.lang="ar";try{localStorage.removeItem("dmclang")}catch(_){}
 
 render();
@@ -3346,7 +3411,7 @@ S.db=db;
 (()=>{
   const sub=(path,key)=>{let first=true;db.collection(path).onSnapshot(snap=>{S[key]=snap.docs.map(d=>({id:d.id,...d.data()}));if(first){first=false;S.loaded++}
     if(S.loaded>=9&&document.querySelector("#view form[data-dirty]")){return}render()},err=>{toast("تعذّر تحميل "+path+" ["+(err&&err.code||"")+"]");if(first){first=false;S.loaded++}render()})};
-  sub("players","players");sub("coaches","coaches");sub("standings","standings");sub("titles","titles");sub("matches","matches");sub("clubs","clubs");sub("nt","nt");sub("ntb","ntb");sub("coachinfo","coachinfo");sub("clubinfo","clubinfo");
+  sub("players","players");sub("coaches","coaches");sub("standings","standings");sub("titles","titles");sub("matches","matches");sub("clubs","clubs");sub("nt","nt");sub("ntb","ntb");sub("coachinfo","coachinfo");sub("clubinfo","clubinfo");sub("stadiums","stadiums");
   db.collection("pro").onSnapshot(snap=>{S.pro=snap.docs.map(d=>({id:d.id,...d.data()}));if(S.tab==="pro"&&S.loaded>=9)render()},()=>{});
   // realtime
   sb.channel("docs-rt").on("postgres_changes",{event:"*",schema:"public",table:"docs"},p=>{const c=(p.new&&p.new.collection)||(p.old&&p.old.collection);if(c)pushColl(c)}).subscribe();
