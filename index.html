@@ -580,7 +580,7 @@ function mstat(m){
   return d+(m.time?" · "+m.time:"")
 }
 function lineKeep(arr,id){const o=arr.find(x=>x.id===id)||{},r={};["xh","xa","bh","ba","sh","sa","ph","pa","fh","fa","ev"].forEach(k=>{if(o[k])r[k]=o[k]});return r}
-const refHTML=m=>{const a=[["الحكم",m&&m.ref],["المساعد 1",m&&m.ar1],["المساعد 2",m&&m.ar2]].filter(x=>x[1]&&String(x[1]).trim());return a.length?`<div class="muted" style="font-size:13px;margin:4px 0;text-align:center">⚖️ ${a.map(([l,v])=>`${l}: <b>${esc(v)}</b>`).join(" · ")}</div>`:""};
+const refHTML=m=>{const a=[["الحكم",m&&m.ref],["المساعد 1",m&&m.ar1],["المساعد 2",m&&m.ar2]].filter(x=>x[1]&&String(x[1]).trim());return a.length?`<div class="muted" style="font-size:13px;margin:4px 0;text-align:center">⚖️ ${a.map(([l,v])=>`${l}: <b data-ref="${esc(v)}" role="button" tabindex="0" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px">${esc(v)}</b>${typeof refFlag==="function"?refFlag(v):""}`).join(" · ")}</div>`:""};
 const refDL=()=>`<datalist id="dl-refs">${[...new Set([...(S.matches||[]),...(S.nt||[]),...(S.cmatches||[])].flatMap(x=>[x.ref,x.ar1,x.ar2]).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join("")}</datalist>`;
 const refFields=(attr,o)=>`<label>الحكم<input ${attr}="ref" list="dl-refs" maxlength="60" value="${esc((o&&o.ref)||"")}"></label><label>المساعد 1<input ${attr}="ar1" list="dl-refs" maxlength="60" value="${esc((o&&o.ar1)||"")}"></label><label>المساعد 2<input ${attr}="ar2" list="dl-refs" maxlength="60" value="${esc((o&&o.ar2)||"")}"></label>${refDL()}`;
 function minfo(m,np){const parts=[];const hide=np&&m.date;if(!hide){if(m.date){let t=m.date;try{t=new Date(m.date+"T12:00:00").toLocaleDateString("ar-u-nu-latn",{weekday:"long",day:"numeric",month:"long"})}catch(_){}parts.push("📅 "+esc(t))}if(m.time)parts.push("🕒 "+esc(m.time))}if(m.venue)parts.push("🏟️ "+esc(m.venue));return parts.length?`<div class="muted" style="text-align:center;font-size:13px;margin-top:4px">${parts.join(" · ")}</div>`:""}
@@ -3404,6 +3404,47 @@ document.addEventListener("submit",async e=>{
   const {id:_i,...rest}=old;
   try{await w(()=>S.db.doc("stadiums/"+id).set({...rest,name:(d.name||"").trim(),city:(d.city||"").trim(),capacity:d.capacity===""?"":num(d.capacity),image}));S.stadN=(d.name||"").trim();toast("تم الحفظ ✓");render()}catch(_){}
 });
+
+/* ================= بروفيل الحكم (الجنسية، تاريخ الميلاد، المباريات التي قادها) ================= */
+Object.assign(S,{referees:[],rf:null,rfN:""});
+const rfId=n=>slug(_nm(n));
+function refFlag(n){const r=(S.referees||[]).find(x=>x.id===rfId(n));if(!r||!r.nat)return "";const f=flag(r.nat);return f.includes("<span")?" "+f:""}
+function refMatches(key){
+  const out=[],role=(m)=>m.ref&&rfId(m.ref)===key?"ref":(m.ar1&&rfId(m.ar1)===key)||(m.ar2&&rfId(m.ar2)===key)?"ast":"";
+  (S.nt||[]).forEach(m=>{const r=role(m);if(!r)return;const hm=m.venue!=="a",pl=m.gf!==""&&m.gf!=null&&m.ga!==""&&m.ga!=null;
+    out.push({r,date:m.date||"",comp:m.comp||"ودية",home:hm?"المغرب":m.opp,away:hm?m.opp:"المغرب",hg:pl?(hm?num(m.gf):num(m.ga)):null,ag:pl?(hm?num(m.ga):num(m.gf)):null})});
+  (S.matches||[]).forEach(m=>{const r=role(m);if(r)out.push({r,date:m.date||"",comp:"القسم الأول للسيدات",home:m.home,away:m.away,hg:m.hg===""?null:m.hg,ag:m.ag===""?null:m.ag})});
+  (S.cmatches||[]).forEach(m=>{const r=role(m);if(!r)return;const c=(S.comps||[]).find(x=>x.id===m.comp);out.push({r,date:m.date||"",comp:(c?c.name:"")+(m.season?" "+m.season:""),home:m.home,away:m.away,hg:m.hg===""?null:m.hg,ag:m.ag===""?null:m.ag})});
+  return out.sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+}
+function vArbitre(){
+  const key=S.rf,d=(S.referees||[]).find(x=>x.id===key)||{};const nm=d.name||S.rfN||"حكم";
+  const all=refMatches(key),led=all.filter(x=>x.r==="ref"),ast=all.filter(x=>x.r==="ast");
+  const age=d.birth?ageOf(d.birth):"";
+  const row=m=>`<div class="match" style="margin:0 0 8px"><div class="score"><div class="t">${esc(m.home)}</div><div class="r">${m.hg==null?"—":num(m.hg)+" - "+num(m.ag)}</div><div class="t">${esc(m.away)}</div></div><div class="sc"><div class="muted" style="text-align:center;font-size:13px">${esc(m.date||"")}${m.comp?" · "+esc(m.comp):""}</div></div></div>`;
+  let h=`<button class="btn ghost" data-rfb="1">‹ رجوع</button><div class="panel" style="padding:0;overflow:hidden"><div style="background:linear-gradient(160deg,#16301a,#3f6a1d);color:#fff;padding:22px 16px;text-align:center"><div style="font-size:40px">⚖️</div><h2 style="margin:6px 0 2px;color:#fff;font-size:24px">${esc(nm)}</h2>${d.nat?`<div style="opacity:.9">${flag(d.nat)} ${esc(d.nat)}</div>`:""}</div><table class="mini" style="margin:12px;width:calc(100% - 24px)"><tr><td class="l muted">الاسم</td><td class="l">${esc(nm)}</td></tr><tr><td class="l muted">الجنسية</td><td class="l">${d.nat?flag(d.nat)+" "+esc(d.nat):"غير مسجلة"}</td></tr><tr><td class="l muted">تاريخ الميلاد</td><td class="l">${d.birth?esc(d.birth)+(age?" ("+age+" سنة)":""):"غير مسجل"}</td></tr></table></div>`;
+  h+=`<div class="panel"><h2>⚖️ المباريات التي قادها كحكم ساحة</h2>${led.length?led.map(row).join(""):`<span class="muted">لا مباريات مسجلة.</span>`}</div>`;
+  if(ast.length)h+=`<div class="panel"><h2>🚩 كحكم مساعد</h2>${ast.map(row).join("")}</div>`;
+  if(S.admin)h+=`<div class="panel"><h2>✏️ معلومات الحكم</h2><form class="grid" data-rff="${esc(key)}"><label>الاسم<input name="name" value="${esc(nm)}" required maxlength="80"></label><label>الجنسية<input name="nat" list="dl-nat" value="${esc(d.nat||"")}" maxlength="40"></label><label>تاريخ الميلاد<input name="birth" type="date" value="${esc(d.birth||"")}"></label><div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap"><button class="btn">حفظ</button>${d.id?`<button type="button" class="btn red" data-rfrm="${esc(key)}">حذف بروفيل الحكم</button>`:""}</div></form></div>`;
+  return h;
+}
+VIRT.arbitre=()=>canSee()?vArbitre():lockView();
+{const _nc2=navCur;navCur=function(){return S.tab==="arbitre"?{id:"nt",sub:"res"}:_nc2()}}
+document.addEventListener("click",async e=>{
+  const t=e.target.closest&&e.target.closest("[data-ref]");
+  if(t){const nm=t.dataset.ref,id=rfId(nm);
+    if(S.admin&&!(S.referees||[]).some(x=>x.id===id)){try{await w(()=>S.db.doc("referees/"+id).set({name:nm,nat:"",birth:""}))}catch(_){}}
+    S.rfRet={tab:S.tab,xt:S.xt,pl:S.pl,club:S.club,cp:S.cp};S.rf=id;S.rfN=nm;S.tab="arbitre";render();scrollTo(0,0);return}
+  if(e.target.closest&&e.target.closest("[data-rfb]")){const r=S.rfRet||{tab:"nt"};S.tab=r.tab||"nt";S.xt=r.xt||null;S.pl=r.pl||null;S.club=r.club||null;S.cp=r.cp||null;S.rf=null;render();return}
+  const rd=e.target.closest&&e.target.closest("[data-rfrm]");
+  if(rd&&S.admin){if(!confirm("حذف بروفيل الحكم؟ (المباريات لا تُحذف)"))return;try{await w(()=>S.db.doc("referees/"+rd.dataset.rfrm).delete());toast("تم الحذف");render()}catch(_){}}
+});
+document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.dataset&&e.target.dataset.ref){e.preventDefault();e.target.click()}});
+document.addEventListener("submit",async e=>{
+  const f=e.target.closest&&e.target.closest("form[data-rff]");if(!f)return;e.preventDefault();if(!S.admin)return;
+  const d=Object.fromEntries(new FormData(f)),id=f.dataset.rff,old=(S.referees||[]).find(x=>x.id===id)||{};const {id:_i,...rest}=old;
+  try{await w(()=>S.db.doc("referees/"+id).set({...rest,name:(d.name||"").trim(),nat:(d.nat||"").trim(),birth:d.birth||""}));S.rfN=(d.name||"").trim();toast("تم الحفظ ✓");render()}catch(_){}
+});
 S.lang="ar";try{localStorage.removeItem("dmclang")}catch(_){}
 
 render();
@@ -3411,7 +3452,7 @@ S.db=db;
 (()=>{
   const sub=(path,key)=>{let first=true;db.collection(path).onSnapshot(snap=>{S[key]=snap.docs.map(d=>({id:d.id,...d.data()}));if(first){first=false;S.loaded++}
     if(S.loaded>=9&&document.querySelector("#view form[data-dirty]")){return}render()},err=>{toast("تعذّر تحميل "+path+" ["+(err&&err.code||"")+"]");if(first){first=false;S.loaded++}render()})};
-  sub("players","players");sub("coaches","coaches");sub("standings","standings");sub("titles","titles");sub("matches","matches");sub("clubs","clubs");sub("nt","nt");sub("ntb","ntb");sub("coachinfo","coachinfo");sub("clubinfo","clubinfo");sub("stadiums","stadiums");
+  sub("players","players");sub("coaches","coaches");sub("standings","standings");sub("titles","titles");sub("matches","matches");sub("clubs","clubs");sub("nt","nt");sub("ntb","ntb");sub("coachinfo","coachinfo");sub("clubinfo","clubinfo");sub("stadiums","stadiums");sub("referees","referees");
   db.collection("pro").onSnapshot(snap=>{S.pro=snap.docs.map(d=>({id:d.id,...d.data()}));if(S.tab==="pro"&&S.loaded>=9)render()},()=>{});
   // realtime
   sb.channel("docs-rt").on("postgres_changes",{event:"*",schema:"public",table:"docs"},p=>{const c=(p.new&&p.new.collection)||(p.old&&p.old.collection);if(c)pushColl(c)}).subscribe();
