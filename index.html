@@ -122,6 +122,7 @@ const ISO={"المغرب": "MA", "الجزائر": "DZ", "تونس": "TN", "لي
 const flag=n=>{n=(n||'').trim();if(!n)return '';const k=ISO[n]?n:(ISOFR[n.toLowerCase()]||n);const c=ISO[k];if(!c)return esc(n);return `<span class="flag" title="${esc(n)}" aria-label="${esc(n)}" role="img"><img src="https://flagcdn.com/w40/${c.toLowerCase()}.png" srcset="https://flagcdn.com/w80/${c.toLowerCase()}.png 2x" alt="${c}" loading="lazy" onerror="this.replaceWith(document.createTextNode(String.fromCodePoint(...[...'${c}'].map(x=>127397+x.charCodeAt(0)))))"></span>`};
 const inClub=(p,n)=>{if(p.excl&&p.excl.includes(n)&&p.club!==n)return false;const c=(p.seasons&&p.seasons[NEW]&&p.seasons[NEW].club)||((p.club&&S.clubs.some(x=>x.name===p.club))?p.club:lastClub(p));return c===n};
 const sl=s=>s.replace("-20","-");
+const badNm=n=>{n=String(n||"").trim();return !!n&&!/[A-Za-z\u0600-\u06FF]/.test(n)};
 const rid=n=>{const k=slug(n);const p=S.players.find(p=>p.id===k||slug(p.nameAr||"")===k);return p?p.id:k};
 function toast(m){const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,m.length>40?7000:3500)}
 const isLocal=n=>!n||/^(maroc|المغرب)/i.test(n.trim());
@@ -144,8 +145,8 @@ function derive(){
     if(hg>ag){h.w++;a.l++;h.pts+=3}else if(hg<ag){a.w++;h.l++;a.pts+=3}else{h.d++;a.d++;h.pts++;a.pts++}
     [[m.hc,m.home,hg,ag],[m.ac,m.away,ag,hg]].forEach(([n,c,f,g])=>{if(!n)return;const k=n+"|"+c;const r=cm[k]??={name:n,club:c,season:NEW,p:0,w:0,d:0,l:0,derived:1};r.p++;f>g?r.w++:f<g?r.l++:r.d++});
     const per={};
-    (m.scorers||[]).forEach(s=>{if(!s.p||s.t==="og")return;const id=s.pid||rid(s.p);const club=s.side==="h"?m.home:m.away;const x=per[id]??={name:s.p,club,n:0,pen:0};x.n++;if(s.t==="pen")x.pen++});
-    (m.scorers||[]).forEach(s=>{if(!s.ast||!s.ast.p||s.t==="og")return;const id=s.ast.pid||rid(s.ast.p);const club=s.side==="h"?m.home:m.away;const x=AST[id]??={name:s.ast.p,club,n:0};x.n++});
+    (m.scorers||[]).forEach(s=>{if(!s.p||badNm(s.p)||s.t==="og")return;const id=s.pid||rid(s.p);const club=s.side==="h"?m.home:m.away;const x=per[id]??={name:s.p,club,n:0,pen:0};x.n++;if(s.t==="pen")x.pen++});
+    (m.scorers||[]).forEach(s=>{if(!s.ast||!s.ast.p||badNm(s.ast.p)||s.t==="og")return;const id=s.ast.pid||rid(s.ast.p);const club=s.side==="h"?m.home:m.away;const x=AST[id]??={name:s.ast.p,club,n:0};x.n++});
     Object.entries(per).forEach(([id,x])=>{
       const p=P.get(id)??(P.set(id,{id,name:x.name,nationality:"",seasons:{}}),P.get(id));
       const r=p.seasons[NEW]??={club:x.club,goals:0,doubles:0,hattricks:0,penalties:0};
@@ -699,7 +700,7 @@ document.addEventListener("click",async e=>{
   else if(D.ntcancel){S.nte=null;render()}
   else if(D.ntaddp){const inp=document.querySelector('[data-ntfree="'+D.ntaddp+'"]');const v=inp&&inp.value.trim();if(v){const r=ntpick(v);if(!S.ntd[D.ntaddp].some(x=>x.pid===r.pid))S.ntd[D.ntaddp].push(r);render()}}
   else if(D.ntaddsub){const g=k=>(document.querySelector('[data-ntsub="'+k+'"]').value||"").trim();if(!g("in")||!g("out")){toast("اكتب اللاعبة الداخلة والخارجة");return}S.ntd.subs.push({in:ntpick(g("in")),out:ntpick(g("out")),min:g("min")});render()}
-  else if(D.ntaddgoal){const g=k=>(document.querySelector('[data-ntg="'+k+'"]').value||"").trim();if(!g("p")){toast("اكتب اسم المسجلة");return}const o={...ntpick(g("p")),min:g("min"),type:g("type")||"n"};if(g("ast"))o.ast=ntpick(g("ast"));S.ntd.scorers.push(o);render()}
+  else if(D.ntaddgoal){const g=k=>(document.querySelector('[data-ntg="'+k+'"]').value||"").trim();if(!g("p")){toast("اكتب اسم المسجلة");return}if(badNm(g("p"))||badNm(g("ast"))){toast("الاسم لا يمكن أن يكون رقماً");return}const o={...ntpick(g("p")),min:g("min"),type:g("type")||"n"};if(g("ast"))o.ast=ntpick(g("ast"));S.ntd.scorers.push(o);render()}
   else if(D.ntrm){const [k,i]=D.ntrm.split("|");S.ntd[k].splice(num(i),1);render()}
   else if(D.ntimp){t.disabled=true;try{for(const m of IMP){if(S.nt.some(x=>x.id===m.id))continue;try{const ex=await sb.from("docs").select("id").eq("collection","nt").eq("id",m.id).maybeSingle();if(ex&&ex.data)continue}catch(_){continue}await w(()=>S.db.doc("nt/"+m.id).set({date:m.date,opp:m.opp,comp:m.comp,venue:m.venue,gf:m.gf,ga:m.ga,coach:"",xi:[],subs:[],bench:[],played:[],scorers:[]}))}toast("تم استيراد المباريات")}catch(_){toast("تعذّر الاستيراد، حاول مرة أخرى")}t.disabled=false}
   else if(D.ntdel){if(t.dataset.sure!=="1"){t.dataset.sure="1";t.textContent="تأكيد الحذف";return}
@@ -768,6 +769,7 @@ document.addEventListener("submit",async e=>{
     if(kind==="match"){const m=S.draft;
       if(!m.home.trim()||!m.away.trim()){toast("اختر الفريقين");return}
       if(m.home===m.away){toast("الفريقان متطابقان");return}
+      {const bd=(m.scorers||[]).find(x=>badNm(x.p)||badNm(x.astp!==undefined?x.astp:(x.ast?x.ast.p:"")));if(bd){const v=badNm(bd.p)?bd.p:(bd.astp!==undefined?bd.astp:(bd.ast?bd.ast.p:""));toast("«"+String(v).trim()+"» رقم وليس اسماً. اكتب اسم اللاعبة، والدقيقة في خانتها");return}}
       const hasScore=m.hg!==""&&m.ag!=="";
       const sc=m.scorers.filter(x=>x.p.trim()).map(x=>{const o={p:x.p.trim(),side:x.side,t:x.t,...(x.pid?{pid:x.pid}:{}),...(String(x.min||"").trim()?{min:num(x.min)}:{})};const ap=(x.astp!==undefined?x.astp:(x.ast?x.ast.p:"")||"").trim();if(ap&&x.t!=="og"){const q=S.P.find(z=>z.id===rid(ap)||z.name===ap);o.ast={p:q?q.name:ap,pid:q?q.id:rid(ap)}}return o});
       const doc={season:NEW,round:m.round,n:m.n,home:m.home.trim(),away:m.away.trim(),hg:hasScore?num(m.hg):null,ag:hasScore?num(m.ag):null,hc:m.hc.trim(),ac:m.ac.trim(),date:m.date||"",time:m.time||"",venue:(m.venue||"").trim(),ref:(m.ref||"").trim(),ar1:(m.ar1||"").trim(),ar2:(m.ar2||"").trim(),scorers:sc,cards:(m.cards||[]).filter(x=>x.p&&x.p.trim()).map(x=>({p:x.p.trim(),side:x.side,c:x.c,...(x.pid?{pid:x.pid}:{}),...(String(x.min||"").trim()?{min:num(x.min)}:{})})),...lineKeep(S.matches,m.id)};
