@@ -3346,27 +3346,75 @@ document.addEventListener("change",async e=>{
   }catch(_){toast("تعذّر حفظ الشعار")}
 });
 
-/* روابط مباشرة: #/joueuse/<id> · #/equipe/<id> · #/entraineur/<id> · #/match/.. · #/actualite/<id> · #/classement · #/buteuses */
-let _routed=false;
-function applyRoute(){
-  const m=/^#\/([a-z]+)(?:\/(.*))?$/.exec(location.hash||"");if(!m)return false;
+/* عناوين الصفحات: كل صفحة لها رابط خاص (#/joueuse/<id> · #/equipe/<id> · #/stade/<id> · #/championnat/<id> ...) */
+let _routed=false,_pop=false,_firstSync=true;const INIT_TAB=S.tab,BASE_TITLE=document.title;
+const RT={jornees:"resultats",clubs:"classement",buteuses:"buteuses",d1as:"passes",d1st:"statistiques",d1prof:"championnat-d1",equipes:"equipes",nt:"maroc",xclubs:"clubs",xnats:"selections",news:"actualites",join:"rejoindre",my:"contribution"};
+const RTR=Object.fromEntries(Object.entries(RT).map(([a,b])=>[b,a]));
+function applyRoute(pop){
+  const m=/^#\/([a-z0-9-]+)(?:\/(.*))?$/.exec(location.hash||"");
+  if(!m){if(!pop)return false;S.pl=null;S.club=null;S.xt=null;S.cp=null;S.nwOpen=null;S.stad=null;S.rf=null;S.tab=INIT_TAB;return true}
   let id="";try{id=decodeURIComponent(m[2]||"")}catch(_){id=m[2]||""}
-  S.pl=null;S.club=null;S.xt=null;S.cp=null;
+  S.pl=null;S.club=null;S.xt=null;S.cp=null;if(pop){S.nwOpen=null}
   const k=m[1];
   if(k==="joueuse"&&(S.P||[]).some(p=>p.id===id)){S.tab="equipes";S.pl=id}
   else if(k==="equipe"){S.tab="equipes";if((S.clubs||[]).some(c=>c.id===id))S.club=id;else if((S.clubinfo||[]).some(c=>c.id===id))S.xt=id}
   else if(k==="entraineur"){const c=(S.CO||[]).find(x=>slug(x.name)===id);S.tab="d1st";S.d1sx="coachs";if(c)S.cp=c.name}
   else if(k==="actualite"){S.tab="news";S.nwOpen=id}
-  else if(k==="classement")S.tab="clubs";
-  else if(k==="buteuses")S.tab="buteuses";
+  else if(k==="stade"){S.tab="stade";S.stad=id;const d=(S.stadiums||[]).find(x=>x.id===id);S.stadN=d?d.name:""}
+  else if(k==="arbitre"){S.tab="arbitre";S.rf=id;const d=(S.referees||[]).find(x=>x.id===id);S.rfN=d?d.name:""}
+  else if(k==="championnat"){const parts=id.split("/");S.tab="comp";S.cm=parts[0];S.csub=parts[1]||"res";S.ct=null}
   else if(k==="match")S.tab=id==="nt"?"nt":"jornees";
+  else if(RTR[k])S.tab=RTR[k];
+  else if(k==="page"&&id)S.tab=id;
   else return false;
   return true;
 }
+function routeOf(){
+  const t=S.tab;
+  if(t==="stade"&&S.stad)return "#/stade/"+encodeURIComponent(S.stad);
+  if(t==="arbitre"&&S.rf)return "#/arbitre/"+encodeURIComponent(S.rf);
+  if(t==="comp"&&S.cm)return "#/championnat/"+encodeURIComponent(S.cm)+(S.csub&&S.csub!=="res"?"/"+S.csub:"");
+  if(S.pl&&!S.ct)return "#/joueuse/"+encodeURIComponent(S.pl);
+  if(S.club)return "#/equipe/"+encodeURIComponent(S.club);
+  if(S.xt)return "#/equipe/"+encodeURIComponent(S.xt);
+  if(t==="d1st"&&S.cp)return "#/entraineur/"+encodeURIComponent(slug(S.cp));
+  if(t==="news"&&S.nwOpen)return "#/actualite/"+encodeURIComponent(S.nwOpen);
+  if(t===INIT_TAB)return "";
+  return "#/"+(RT[t]||"page/"+t);
+}
+function titleOf(){
+  try{
+    const t=S.tab;let n="";
+    if(t==="stade")n=((S.stadiums||[]).find(x=>x.id===S.stad)||{}).name||S.stadN;
+    else if(t==="arbitre")n=((S.referees||[]).find(x=>x.id===S.rf)||{}).name||S.rfN;
+    else if(t==="comp")n=((S.comps||[]).find(x=>x.id===S.cm)||{}).name;
+    else if(S.pl)n=((S.P||[]).find(p=>p.id===S.pl)||{}).name;
+    else if(S.club)n=((S.clubs||[]).find(c=>c.id===S.club)||{}).name;
+    else if(S.xt){const c=(S.clubinfo||[]).find(x=>x.id===S.xt)||{};n=c.ar||c.key}
+    else if(t==="d1st"&&S.cp)n=S.cp;
+    else if(t==="news"&&S.nwOpen)n=((S.news||[]).find(x=>x.id===S.nwOpen)||{}).title;
+    return n?n+" · "+BASE_TITLE:BASE_TITLE;
+  }catch(_){return BASE_TITLE}
+}
+function syncRoute(){
+  const h=routeOf(),cur=location.hash||"";
+  if(h!==cur){
+    const url=location.pathname+location.search+h;
+    try{((_pop||_firstSync)?history.replaceState:history.pushState).call(history,null,"",url)}catch(_){}
+  }
+  _firstSync=false;document.title=titleOf();
+}
 {const _rr=render0;render0=function(){
   _rr();
-  if(!_routed&&S.P&&S.P.length&&(S.clubs||[]).length&&S.CO){_routed=true;try{if(applyRoute()){history.replaceState(null,"",location.pathname+location.search);render()}}catch(_){}}
+  if(!_routed){
+    const hk=/^#\/([a-z0-9-]+)/.exec(location.hash||"");
+    const ready=S.P&&S.P.length&&(S.clubs||[]).length&&S.CO&&(!(hk&&hk[1]==="championnat")||(S.comps||[]).length);
+    if(ready){_routed=true;let ch=false;try{ch=applyRoute()}catch(_){}
+      if(ch){render();return}}
+  }
+  if(_routed)syncRoute();
 }}
+window.addEventListener("popstate",()=>{if(!_routed)return;_pop=true;try{applyRoute(true)}catch(_){}try{render()}finally{_pop=false}try{scrollTo(0,0)}catch(_){}});
 
 /* ================= بروفيل الملعب (مدينة، سعة، صورة، المباريات) ================= */
 Object.assign(S,{stadiums:[],stad:null,stadN:""});
