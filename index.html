@@ -445,7 +445,7 @@ function vEquipes(){
   if(miss.length)h+=`<div class="note">يمكنك استيراد ${miss.length} فريقاً من ترتيب موسم ${sl(last)}. <button class="btn" data-impclubs="1" style="margin-inline-start:8px">استيراد الفرق</button></div>`;
   const lat=S.clubs.filter(c=>/[A-Za-z]/.test(c.name));
   if(lat.length)h+=`<div class="panel"><h2>ترجمة أسماء الفرق إلى العربية</h2><p class="muted" style="margin:0 0 8px">اكتب الاسم بالعربية ثم اضغط Enter. يتغير الاسم في كل الأقسام (اللاعبات، الترتيب، المباريات). قد يستغرق بضع ثوان.</p><table class="mini">${lat.map(c=>`<tr><td class="l" dir="auto">${esc(c.name)}</td><td><form data-form="clubren" data-id="${esc(c.id)}"><input name="ar" placeholder="الاسم بالعربية" style="width:190px" required></form></td></tr>`).join("")}</table></div>`;
-  h+=S.clubs.length?`<div class="ccards">`+[...S.clubs].sort((a,b)=>a.name.localeCompare(b.name,"ar")).map(clubCard).join("")+`</div>`:`<div class="empty">لا فرق بعد. أضف فريقاً أو استورد فرق الموسم الماضي.</div>`;
+  h+=S.clubs.length?`<div class="ccards">`+d1Season().sort((a,b)=>a.name.localeCompare(b.name,"ar")).map(clubCard).join("")+`</div>`:`<div class="empty">لا فرق بعد. أضف فريقاً أو استورد فرق الموسم الماضي.</div>`;
   return h;
 }
 function vClub(){
@@ -797,7 +797,7 @@ document.addEventListener("submit",async e=>{
     else if(kind==="coedit"){await w(()=>S.db.doc("coaches/"+f.dataset.id).update({name:d.name.trim(),club:(d.club||"").trim(),season:(d.season||"").trim(),p:num(d.p),w:num(d.w),d:num(d.d),l:num(d.l)}));S.coedit=null;toast("تم التصحيح");render()}
     else if(kind==="coach0"){await w(()=>S.db.collection("coaches").add({name:d.name.trim(),club:(d.club||"").trim(),season:d.season||"سابق",p:num(d.p),w:num(d.w),d:num(d.d),l:num(d.l)}));toast("تم الحفظ");f.reset()}
     else if(kind==="clubren"){await renameClub(f.dataset.id,d.ar.trim())}
-    else if(kind==="club"){const name=d.name.trim();await w(()=>S.db.doc("clubs/"+slug(name)).set({name,coach:(d.coach||"").trim()}));toast("أُضيف الفريق");f.reset()}
+    else if(kind==="club"){const name=d.name.trim();await w(()=>S.db.doc("clubs/"+slug(name)).set({name,coach:(d.coach||"").trim(),s:NEW}));toast("أُضيف الفريق");f.reset()}
     else if(kind==="clubcoach"){await w(()=>S.db.doc("clubs/"+f.dataset.id).update({coach:d.coach.trim(),city:(d.city||"").trim()}));toast("تم الحفظ")}
     else if(kind==="pladd"){const name=d.name.trim(),cn=f.dataset.cn,id=rid(name),ex=S.players.find(p=>p.id===id);
       const info={club:cn};if(d.pos)info.pos=d.pos;if(d.birth)info.birth=d.birth;if((d.nat||"").trim())info.nationality=d.nat.trim();
@@ -1601,6 +1601,7 @@ function navDef(){
     ...NCOMPS.map(([id,l])=>({id,l,comp:id,subs:NSUB_COMP})),
     ...NCATS.map(([k,l])=>({id:"c_"+k,l,catx:k,subs:NSUB_COMP})),
     {id:"nt",l:"المنتخب المغربي",subs:[["res","النتائج",{tab:"nt"}],["st","إحصائيات وأرقام",{tab:"ntst"}],["co","المدربين",{tab:"ntco"}],["pl","اللاعبات",{tab:"ntpl"}]]},
+    {id:"xc",l:"الأندية",go:{tab:"xclubs"}},{id:"xn",l:"المنتخبات",go:{tab:"xnats"}},
     {id:"join",l:"إنضم إلينا",go:{tab:"join"}}];
   if(S.user)L.push({id:"my",l:"مساهمة",go:{tab:"my"}});
   if(S.admin)L.push({id:"adm",l:"الإدارة"+(S.pend&&S.pend.length?" ("+S.pend.length+")":""),subs:[["adm","الإدارة",{tab:"adm"}],["in","إدخال النتائج",{tab:"saisir"}]]});
@@ -1609,7 +1610,7 @@ function navDef(){
 function navCur(){
   const t=S.tab;
   const m={jornees:["d1","res"],clubs:["d1","tab"],buteuses:["d1","sc"],d1as:["d1","as"],d1st:["d1","st"],d1prof:["d1","pf"],coachs:["d1","st"],etrangeres:["d1","st"],records:["d1","st"],equipes:["d1","tm"],
-    nt:["nt","res"],ntst:["nt","st"],ntan:["nt","st"],ntco:["nt","co"],ntpl:["nt","pl"],ntprof:["nt","res"],news:["news",""],join:["join",""],my:["my",""],adm:["adm","adm"],saisir:["adm","in"]};
+    nt:["nt","res"],ntst:["nt","st"],ntan:["nt","st"],ntco:["nt","co"],ntpl:["nt","pl"],ntprof:["nt","res"],xclubs:["xc",""],xnats:["xn",""],news:["news",""],join:["join",""],my:["my",""],adm:["adm","adm"],saisir:["adm","in"]};
   if(t==="comp"){const cc=(S.comps||[]).find(x=>x.id===S.cm),sb=["res","tab","stats","prof","teams"].includes(S.csub)?S.csub:"res";
     if(cc&&cc.cat)return {id:"c_"+cc.cat,sub:sb};if(S.cm==="__none"&&S.ccat)return {id:"c_"+S.ccat,sub:sb};
     return {id:NCOMPS.some(x=>x[0]===S.cm)?S.cm:"w2",sub:sb}}
@@ -2200,15 +2201,40 @@ function vXTeam(){
   if(S.admin)h+=`<div class="panel"><button class="btn red" data-xtdel="${esc(c.id)}">حذف هذا الفريق</button></div>`;
   return h;
 }
+const NEWSEASON=NEW;
+function d1Season(){const set=new Set();(S.matches||[]).filter(m=>m.season===NEW).forEach(m=>{set.add(m.home);set.add(m.away)});(S.standings||[]).filter(x=>x.season===NEW).forEach(x=>set.add(x.club));const l=(S.clubs||[]).filter(c=>set.has(c.name)||c.s===NEW);return l.length?l:(S.clubs||[])}
+const xNats=()=>xTeams().filter(c=>c.nat),xClubsX=()=>xTeams().filter(c=>!c.nat);
+const xCard=c=>`<div class="panel" data-xt="${esc(c.id)}" role="button" tabindex="0" style="cursor:pointer;margin:0;text-align:center">${c.nat?`<div style="font-size:34px;line-height:1.2">${flag(c.country||c.ar||c.key)}</div>`:c.logo&&String(c.logo).startsWith("data:image/")?`<img src="${esc(c.logo)}" alt="" width="52" height="52" style="width:52px;height:52px;object-fit:contain;border-radius:50%;background:#fff">`:`<div style="font-size:34px">🛡️</div>`}<b style="display:block;margin-top:6px">${esc(c.ar||c.key)}</b>${c.country&&!c.nat?`<span class="muted" style="font-size:13px">${esc(c.country)}</span>`:""}</div>`;
 {const _ve2=vEquipes;vEquipes=function(){
   if(S.xt&&!S.pl&&!S.club)return vXTeam()||_ve2();
-  let h=_ve2();if(S.pl||S.club)return h;
-  if(S.admin)h=`<div class="panel"><h2>🌍 إضافة فريق خارج البطولات</h2><p class="muted" style="margin:0 0 8px">لفريق ليس في الدوريات الموجودة (فريق أجنبي أو غيره). يظهر في قائمة الفرق ويمكن اختياره للاعبة وللانتقالات.</p><form class="grid" data-xtf="1"><label>الاسم بالعربية<input name="ar" required maxlength="60"></label><label>الاسم اللاتيني<input name="lat" dir="auto" maxlength="60"></label><label>البلد<input name="country" list="dl-nat" maxlength="40"></label><label>الشعار<input name="logo" type="file" accept="image/*"></label><label>&nbsp;<button class="btn">إضافة الفريق</button></label></form></div>`+h;
-  const xs=xTeams();
-  if(xs.length)h+=`<div class="panel"><h2>🌍 فرق أخرى (${xs.length})</h2><div class="ccards">${xs.map(c=>`<div class="panel" data-xt="${esc(c.id)}" role="button" tabindex="0" style="cursor:pointer;margin:0;text-align:center">${c.logo&&String(c.logo).startsWith("data:image/")?`<img src="${esc(c.logo)}" alt="" width="52" height="52" style="width:52px;height:52px;object-fit:contain;border-radius:50%;background:#fff">`:`<div style="font-size:34px">🛡️</div>`}<b style="display:block;margin-top:6px">${esc(c.ar||c.key)}</b>${c.country?`<span class="muted" style="font-size:13px">${esc(c.country)}</span>`:""}</div>`).join("")}</div></div>`;
+  const h=_ve2();
   setTimeout(()=>{const dl=document.getElementById("dl-clubs");if(dl)xTeams().forEach(c=>{const v=c.ar||c.key;if(![...dl.options].some(o=>o.value===v)){const o=document.createElement("option");o.value=v;dl.appendChild(o)}})},0);
   return h;
 }}
+VIRT.xclubs=()=>{
+  if(S.pl||S.club||S.xt)return vEquipes();
+  const cur=new Set(d1Season().map(c=>c.id)),old=(S.clubs||[]).filter(c=>!cur.has(c.id)).sort((a,b)=>a.name.localeCompare(b.name,"ar")),xs=xClubsX();
+  let h=`<div class="panel"><h2>🛡️ الأندية</h2><p class="muted" style="margin:0">أندية القسم الأول في مواسم سابقة، وأندية من بطولات أخرى أو من الخارج. أندية موسم ${sl(NEW)} في تبويب «الفرق» داخل القسم الأول.</p></div>`;
+  if(S.admin)h+=`<div class="panel"><h2>🌍 إضافة نادٍ</h2><form class="grid" data-xtf="1"><label>الاسم بالعربية<input name="ar" required maxlength="60"></label><label>الاسم اللاتيني<input name="lat" dir="auto" maxlength="60"></label><label>البلد<input name="country" list="dl-nat" maxlength="40"></label><label>الشعار<input name="logo" type="file" accept="image/*"></label><label>&nbsp;<button class="btn">إضافة النادي</button></label></form></div>`;
+  if(old.length)h+=`<div class="panel"><h2>أندية القسم الأول سابقاً (${old.length})</h2><div class="ccards">${old.map(clubCard).join("")}</div></div>`;
+  if(xs.length)h+=`<div class="panel"><h2>أندية أخرى (${xs.length})</h2><div class="ccards">${xs.map(xCard).join("")}</div></div>`;
+  if(!old.length&&!xs.length)h+=`<div class="empty">لا أندية بعد.</div>`;
+  return h;
+};
+VIRT.xnats=()=>{
+  if(S.pl||S.club||S.xt)return vEquipes();
+  const ns=xNats();
+  let h=`<div class="panel"><h2>🌍 المنتخبات (${ns.length})</h2></div>`;
+  if(S.admin)h+=`<div class="panel"><h2>➕ إضافة منتخب</h2><form class="grid" data-xnf="1"><label>اسم البلد<input name="ar" list="dl-nat" required maxlength="40"></label><label>&nbsp;<button class="btn">إضافة المنتخب</button></label></form></div>`;
+  h+=ns.length?`<div class="ccards">${ns.map(xCard).join("")}</div>`:`<div class="empty">لا منتخبات بعد.</div>`;
+  return h;
+};
+document.addEventListener("submit",async e=>{
+  const f=e.target.closest&&e.target.closest("form[data-xnf]");if(!f)return;e.preventDefault();if(!S.admin)return;
+  const o=(new FormData(f).get("ar")||"").trim();if(!o)return;const id=slug(o);
+  if((S.clubinfo||[]).some(x=>x.id===id)){toast("موجود أصلاً");return}
+  try{await w(()=>S.db.doc("clubinfo/"+id).set({key:o,ar:o,lat:"",country:o,cat:"سيدات",ext:true,nat:true}));toast("أُضيف المنتخب ✓");f.reset();render()}catch(_){toast("تعذّر الحفظ")}
+});
 document.addEventListener("click",async e=>{
   const nx=e.target.closest&&e.target.closest("[data-newxt]");if(nx&&S.admin){const n=nx.dataset.newxt,id=slug(n);if(!(S.clubinfo||[]).some(x=>x.id===id)){try{await w(()=>S.db.doc("clubinfo/"+id).set({key:n,ar:n,lat:"",country:"",ext:true}))}catch(_){toast("تعذّر إنشاء بروفيل الفريق");return}}S.xt=id;S.pl=null;S.club=null;S.tab="equipes";render();scrollTo(0,0);return}
   const t=e.target.closest&&e.target.closest("[data-xt]");if(t){S.xt=t.dataset.xt;S.pl=null;S.club=null;render();scrollTo(0,0);return}
