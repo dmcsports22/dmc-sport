@@ -1836,6 +1836,18 @@ document.addEventListener("click",async e=>{
 });
 
 
+/* جدول الأرقام المميزة: كل نادٍ تحت أعلى رقم وصل إليه + جدول الأقرب للرقم القادم */
+function msTable(rows,MS,unit){/* rows: [club,value] */
+  const out=[],miss=[];MS.slice().sort((a,b)=>b-a).forEach(m=>{const hi=MS.filter(x=>x>m).sort((a,b)=>a-b)[0];
+    const cs=rows.filter(([,v])=>v>=m&&(hi==null||v<hi)).sort((a,b)=>b[1]-a[1]);
+    if(!cs.length){miss.push(m);return}
+    cs.forEach(([c,v],i)=>out.push(`<tr>${i?"":`<td rowspan="${cs.length}" style="vertical-align:middle"><b>${m}</b><br><span class="muted" style="font-size:12px">${unit}</span></td>`}<td class="l">${esc(c)}</td><td><b>${v}</b></td></tr>`))});
+  if(miss.length)out.push(`<tr><td colspan="3" class="l muted">لم يصل إلى ${miss.sort((a,b)=>a-b).join(" / ")} ${unit} أي نادٍ بعد</td></tr>`);
+  return `<div class="tbl" style="border:0"><table class="stfit"><colgroup><col style="width:64px"><col><col style="width:56px"></colgroup><thead><tr><th>الرقم</th><th class="l">النادي</th><th>المجموع</th></tr></thead><tbody>${out.join("")}</tbody></table></div><p class="muted" style="margin:6px 0 0;font-size:12px">كل نادٍ مذكور تحت أعلى رقم وصل إليه.</p>`}
+function nxTable(rows,MS,unit){
+  const n=rows.map(([c,v])=>{const t=MS.slice().sort((a,b)=>a-b).find(m=>m>v);return t?[c,v,t,t-v]:null}).filter(Boolean).sort((a,b)=>a[3]-b[3]||b[1]-a[1]).slice(0,5);
+  return `<p class="muted" style="margin:10px 0 4px;font-size:13px">الأقرب للرقم القادم:</p><div class="tbl" style="border:0"><table class="stfit"><colgroup><col><col style="width:46px"><col style="width:50px"><col style="width:50px"></colgroup><thead><tr><th class="l">النادي</th><th>الآن</th><th>الهدف</th><th>ناقص</th></tr></thead><tbody>${n.map(([c,v,t,g])=>`<tr><td class="l">${esc(c)}</td><td>${v}</td><td>${t}</td><td><b>${g}</b></td></tr>`).join("")}</tbody></table></div>`}
+
 /* أرقام قياسية للأندية في القسم الأول (من الترتيب المُدخل) */
 const BIG_RES=[["الجيش الملكي","Chabab Mohammédia","22-0","2024-25"],["الفتح الرياضي","Chabab Mohammédia","20-0","2024-25"],["النادي البلدي العيون","Chabab Mohammédia","18-0","2024-25"]];
 {const _vc=vClubs;vClubs=function(){const h=_vc();
@@ -1854,9 +1866,9 @@ const BIG_RES=[["الجيش الملكي","Chabab Mohammédia","22-0","2024-25"]
   const gnx=G.map(([c,a])=>{const n=GM.find(m=>m>a.f);return[c,a.f,n,n-a.f]}).filter(x=>x[2]).sort((a,b)=>a[3]-b[3]).slice(0,3);
   const grank=G.slice().sort((a,b)=>b[1].f-a[1].f||(b[1].f-b[1].a)-(a[1].f-a[1].a));
   const gblk=`<div class="panel"><h2>ترتيب الأندية حسب الأهداف</h2><p class="muted" style="margin:0 0 8px;font-size:13px">مجموع كل المواسم المُدخلة، ويتحدّث تلقائياً مع نتائج المباريات الجديدة.</p><div class="tbl" style="border:0"><table class="stfit"><colgroup><col style="width:22px"><col><col style="width:44px"><col style="width:44px"><col style="width:44px"><col style="width:44px"></colgroup><thead><tr><th>#</th><th class="l">النادي</th><th>سجّل</th><th>استقبل</th><th>الفارق</th><th>المعدل</th></tr></thead><tbody>${grank.map(([c,a],i)=>`<tr><td>${i+1}</td><td class="l">${esc(c)}</td><td><b>${a.f}</b></td><td>${a.a}</td><td style="direction:ltr">${a.f-a.a}</td><td>${a.p?(a.f/a.p).toFixed(2):"-"}</td></tr>`).join("")}</tbody></table></div></div>
-  <div class="panel"><h2>الأرقام المميزة فالأهداف</h2><table class="mini">${gtop||`<tr><td class="l muted">لا شيء بعد</td></tr>`}</table><p class="muted" style="margin:8px 0 4px;font-size:13px">الأقرب للرقم القادم:</p><table class="mini">${gnx.map(([c,f,n,g])=>`<tr><td class="l">${esc(c)} (${f})</td><td class="l">ناقصها ${g} هدف للوصول إلى ${n}</td></tr>`).join("")}</table></div>`;
+  <div class="panel"><h2>الأرقام المميزة فالأهداف</h2>${msTable(G.map(([c,x])=>[c,x.f]),GM,"هدف")}${nxTable(G.map(([c,x])=>[c,x.f]),GM,"هدف")}</div>`;
   const blk=`<div class="panel"><h2>أرقام قياسية للأندية (القسم الأول)</h2><p class="muted" style="margin:0 0 8px;font-size:13px">محسوبة من الترتيب المُدخل لكل المواسم من 2020-21.</p><div class="cols">${top("p","الأكثر لعباً للمباريات")}${top("w","الأكثر فوزاً")}${top("l","الأكثر خسارة")}${top("d","الأكثر تعادلاً")}</div></div>
-  <div class="panel"><h2>الأرقام المميزة</h2><table class="mini">${reach}</table><p class="muted" style="margin:8px 0 4px;font-size:13px">الأقرب للرقم القادم:</p><table class="mini">${nxt.map(([c,p,n,g])=>`<tr><td class="l">${esc(c)} (${p})</td><td class="l">ناقصها ${g} للوصول إلى ${n}</td></tr>`).join("")}</table></div>${gblk}${big}`;
+  <div class="panel"><h2>الأرقام المميزة</h2>${msTable(E.map(([c,x])=>[c,x.p]),[50,100,200,300,400,500],"مباراة")}${nxTable(E.map(([c,x])=>[c,x.p]),[50,100,200,300,400,500],"مباراة")}</div>${gblk}${big}`;
   const i=h.indexOf('<div class="cols">');return i<0?h+blk:h.slice(0,i)+blk+h.slice(i)}}
 
 /* ---------- بطاقة معلومات النادي من جدول الترتيب (مدير): شعار + اسم عربي + اسم لاتيني ---------- */
