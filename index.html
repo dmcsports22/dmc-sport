@@ -1603,7 +1603,7 @@ function navDef(){
     ...NCOMPS.map(([id,l])=>({id,l,comp:id,subs:NSUB_COMP})),
     ...NCATS.map(([k,l])=>({id:"c_"+k,l,catx:k,subs:NSUB_COMP})),
     {id:"nt",l:"المنتخب المغربي",subs:[["res","النتائج",{tab:"nt"}],["st","إحصائيات وأرقام",{tab:"ntst"}],["co","المدربين",{tab:"ntco"}],["pl","اللاعبات",{tab:"ntpl"}]]},
-    {id:"xc",l:"الأندية",go:{tab:"xclubs"}},{id:"xn",l:"المنتخبات",go:{tab:"xnats"}},{id:"intl",l:"مباريات دولية",go:{tab:"intl"}},
+    {id:"xc",l:"الأندية",go:{tab:"xclubs"}},{id:"nf",l:"🔔 إشعاراتي",go:{tab:"notif"}},{id:"xn",l:"المنتخبات",go:{tab:"xnats"}},{id:"intl",l:"مباريات دولية",go:{tab:"intl"}},
     {id:"join",l:"إنضم إلينا",go:{tab:"join"}}];
   if(S.user)L.push({id:"my",l:"مساهمة",go:{tab:"my"}});
   if(S.admin)L.push({id:"adm",l:"الإدارة"+(S.pend&&S.pend.length?" ("+S.pend.length+")":""),subs:[["adm","الإدارة",{tab:"adm"}],["in","إدخال النتائج",{tab:"saisir"}]]});
@@ -1612,7 +1612,7 @@ function navDef(){
 function navCur(){
   const t=S.tab;
   const m={jornees:["d1","res"],clubs:["d1","tab"],buteuses:["d1","sc"],d1as:["d1","as"],d1st:["d1","st"],d1prof:["d1","pf"],coachs:["d1","st"],etrangeres:["d1","st"],records:["d1","st"],equipes:["d1","tm"],
-    nt:["nt","res"],ntst:["nt","st"],ntan:["nt","st"],ntco:["nt","co"],ntpl:["nt","pl"],ntprof:["nt","res"],xclubs:["xc",""],xnats:["xn",""],intl:["intl",""],news:["news",""],join:["join",""],my:["my",""],adm:["adm","adm"],saisir:["adm","in"]};
+    nt:["nt","res"],ntst:["nt","st"],ntan:["nt","st"],ntco:["nt","co"],ntpl:["nt","pl"],ntprof:["nt","res"],xclubs:["xc",""],xnats:["xn",""],intl:["intl",""],notif:["nf",""],news:["news",""],join:["join",""],my:["my",""],adm:["adm","adm"],saisir:["adm","in"]};
   if(t==="comp"){const cc=(S.comps||[]).find(x=>x.id===S.cm),sb=["res","tab","stats","prof","teams"].includes(S.csub)?S.csub:"res";
     if(cc&&cc.cat)return {id:"c_"+cc.cat,sub:sb};if(S.cm==="__none"&&S.ccat)return {id:"c_"+S.ccat,sub:sb};
     return {id:NCOMPS.some(x=>x[0]===S.cm)?S.cm:"w2",sub:sb}}
@@ -3388,7 +3388,7 @@ document.addEventListener("change",async e=>{
 
 /* عناوين الصفحات: كل صفحة لها رابط خاص (#/joueuse/<id> · #/equipe/<id> · #/stade/<id> · #/championnat/<id> ...) */
 let _routed=false,_pop=false,_firstSync=true;const INIT_TAB=S.tab,BASE_TITLE=document.title;
-const RT={jornees:"resultats",clubs:"classement",buteuses:"buteuses",d1as:"passes",d1st:"statistiques",d1prof:"championnat-d1",equipes:"equipes",nt:"maroc",xclubs:"clubs",xnats:"selections",news:"actualites",join:"rejoindre",my:"contribution",intl:"internationaux"};
+const RT={jornees:"resultats",clubs:"classement",buteuses:"buteuses",d1as:"passes",d1st:"statistiques",d1prof:"championnat-d1",equipes:"equipes",nt:"maroc",xclubs:"clubs",xnats:"selections",news:"actualites",join:"rejoindre",my:"contribution",intl:"internationaux",notif:"notifications"};
 const RTR=Object.fromEntries(Object.entries(RT).map(([a,b])=>[b,a]));
 function applyRoute(pop){
   const m=/^#\/([a-z0-9-]+)(?:\/(.*))?$/.exec(location.hash||"");
@@ -3607,6 +3607,109 @@ document.addEventListener("submit",async e=>{
   const id=f.dataset.imform||("im"+Date.now().toString(36)+Math.random().toString(36).slice(2,5));
   const doc={cat:d.cat==="club"?"club":"nt",gender:d.gender==="سيدات"?"سيدات":"رجال",comp:g("comp"),date:d.date,time:g("time"),home:g("home"),away:g("away"),hg:n("hg"),ag:n("ag"),venue:g("venue")};
   try{await w(()=>S.db.doc("imatches/"+id).set(doc));toast("تم الحفظ ✓");S.imEdit=null;render()}catch(_){toast("تعذّر الحفظ")}
+});
+
+/* ===== إشعارات النتائج اللحظية (Web Push) ===== */
+const PUSH_OK=()=>("serviceWorker" in navigator)&&("PushManager" in window)&&("Notification" in window);
+const PUSH_IOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const PUSH_STANDALONE=()=>{try{return window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true}catch(_){return false}};
+const pLS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(_){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}}};
+function pushTeams(){
+  const set=new Set();
+  [S.matches,S.cmatches].forEach(a=>(a||[]).forEach(m=>{if(m&&m.home)set.add(String(m.home));if(m&&m.away)set.add(String(m.away))}));
+  (S.cteams||[]).forEach(t=>{if(t&&t.name)set.add(String(t.name))});
+  set.delete("المغرب");
+  return ["المغرب"].concat([...set].sort((a,b)=>a.localeCompare(b,"ar")));
+}
+const pushLabel=n=>n==="المغرب"?"المنتخب المغربي":n;
+function b64u(s){const p="=".repeat((4-s.length%4)%4),b=(s+p).replace(/-/g,"+").replace(/_/g,"/"),r=atob(b),o=new Uint8Array(r.length);for(let i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o}
+function ab2b64u(buf){if(!buf)return"";let s="";new Uint8Array(buf).forEach(c=>s+=String.fromCharCode(c));return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+async function pushReg(){return navigator.serviceWorker.register("push-sw.js").then(()=>navigator.serviceWorker.ready)}
+async function pushSubNow(){if(!PUSH_OK())return null;try{const r=await navigator.serviceWorker.getRegistration("push-sw.js")||await navigator.serviceWorker.getRegistration();return r?await r.pushManager.getSubscription():null}catch(_){return null}}
+async function pushSave(teams){
+  const perm=Notification.permission==="granted"?"granted":await Notification.requestPermission();
+  if(perm!=="granted")throw new Error("denied");
+  const reg=await pushReg();let sub=await reg.pushManager.getSubscription();
+  if(!sub){const k=await sb.rpc("push_public_key");const key=k&&k.data;if(!key)throw new Error("nokey");
+    sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(key)})}
+  const j=sub.toJSON(),kk=j.keys||{};
+  const r=await sb.rpc("save_push_sub",{p_endpoint:sub.endpoint,p_p256dh:kk.p256dh||ab2b64u(sub.getKey("p256dh")),p_auth:kk.auth||ab2b64u(sub.getKey("auth")),p_teams:teams});
+  if(r&&r.error)throw new Error("save");
+  pLS.set("dmc_push_teams",teams);return sub;
+}
+function pushList(sel,q){
+  const all=pushTeams(),nq=nrmN(q||"");
+  return all.filter(n=>!nq||nrmN(pushLabel(n)).includes(nq)).map(n=>{
+    const u=(n==="المغرب"?"":tLogoU(n))||"";
+    return `<label data-pn style="display:flex;align-items:center;gap:10px;padding:9px 8px;border-bottom:1px solid var(--line,#ddd);cursor:pointer"><input type="checkbox" data-pt="${esc(n)}" ${sel.has(n)?"checked":""} style="width:20px;height:20px"><span style="width:28px;text-align:center">${u?`<img src="${esc(u)}" alt="" width="26" height="26" style="width:26px;height:26px;object-fit:contain;border-radius:50%;background:#fff">`:(n==="المغرب"?"🇲🇦":"🛡️")}</span><b style="flex:1;font-size:15px">${esc(pushLabel(n))}</b></label>`}).join("")||`<div class="empty">لا نتائج</div>`;
+}
+function pushPanel(host,opts){
+  opts=opts||{};
+  const sel=new Set(pLS.get("dmc_push_teams",["المغرب"]));
+  const ios=PUSH_IOS()&&!PUSH_STANDALONE();
+  let warn="";
+  if(!PUSH_OK()||ios)warn=`<div class="panel" style="background:#fff7e0;border:1px solid #e6c766;margin-bottom:10px;font-size:14px;line-height:1.7">${ios?`📱 <b>فالآيفون</b> خاص تزيد الموقع للشاشة الرئيسية أولاً: ضغط على زر المشاركة <b>⬆️</b> ثم <b>«إضافة إلى الشاشة الرئيسية»</b>، وفتح التطبيق من الأيقونة، ومن بعد فعّل الإشعارات.`:`⚠️ هاد المتصفح ما كيدعمش الإشعارات. جرّب Chrome (أندرويد) أو Safari بعد إضافة الموقع للشاشة الرئيسية (آيفون).`}</div>`;
+  host.innerHTML=`${warn}<div style="display:flex;gap:8px;margin-bottom:8px"><input data-pq type="search" placeholder="🔍 قلّب على فريق..." style="flex:1;padding:10px;border-radius:10px;border:1px solid var(--line,#ccc);font-size:15px"></div>
+  <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap"><button class="btn" data-pall type="button">تحديد الكل</button><button class="btn" data-pnone type="button">إلغاء الكل</button><span data-pcnt style="align-self:center;font-size:13px;opacity:.8"></span></div>
+  <div data-plist style="max-height:${opts.h||"46vh"};overflow:auto;border:1px solid var(--line,#ddd);border-radius:12px;background:var(--card,#fff)"></div>
+  <div style="font-size:13px;opacity:.85;margin:10px 0;line-height:1.7">غادي توصلك إشعارات: 🔴 بداية المباراة · ⚽ كل هدف · 🏁 النهاية.</div>
+  <div data-pmsg style="font-size:14px;margin:6px 0"></div>`;
+  const list=host.querySelector("[data-plist]"),cnt=host.querySelector("[data-pcnt]"),q=host.querySelector("[data-pq]");
+  const draw=()=>{list.innerHTML=pushList(sel,q.value);cnt.textContent=sel.size+" مختار"};
+  draw();
+  q.addEventListener("input",draw);
+  list.addEventListener("change",e=>{const c=e.target.closest("[data-pt]");if(!c)return;c.checked?sel.add(c.dataset.pt):sel.delete(c.dataset.pt);cnt.textContent=sel.size+" مختار"});
+  host.querySelector("[data-pall]").onclick=()=>{pushTeams().forEach(n=>sel.add(n));draw()};
+  host.querySelector("[data-pnone]").onclick=()=>{sel.clear();draw()};
+  return {sel,msg:t=>{host.querySelector("[data-pmsg]").innerHTML=t}};
+}
+function pushModal(){
+  if(document.getElementById("pushmod")||!canShowPush())return;
+  const o=document.createElement("div");o.id="pushmod";
+  o.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;direction:rtl";
+  o.innerHTML=`<div style="background:var(--bg,#fff);color:var(--fg,#111);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px;box-sizing:border-box">
+   <h2 style="margin:0 0 4px;font-size:20px">🔔 توصل بالنتائج اللحظية</h2>
+   <div style="font-size:14px;opacity:.85;margin-bottom:10px">اختار الأندية لي بغيتي تتبّع وغادي توصلك إشعارات على الهاتف.</div>
+   <div data-ph></div>
+   <div style="display:flex;gap:8px;margin-top:8px;position:sticky;bottom:0;background:var(--bg,#fff);padding:8px 0"><button class="btn" data-pok type="button" style="flex:2;background:#1f7a3a;color:#fff;font-weight:700;padding:12px">تفعيل الإشعارات</button><button class="btn" data-pskip type="button" style="flex:1;padding:12px">لاحقاً</button></div></div>`;
+  document.body.appendChild(o);
+  const P=pushPanel(o.querySelector("[data-ph]"),{h:"34vh"});
+  const close=()=>o.remove();
+  o.querySelector("[data-pskip]").onclick=()=>{pLS.set("dmc_push_seen",1);close()};
+  o.querySelector("[data-pok]").onclick=async()=>{
+    if(!P.sel.size){P.msg("⚠️ اختار فريق واحد على الأقل");return}
+    if(PUSH_IOS()&&!PUSH_STANDALONE()){P.msg("⚠️ خاصك تزيد الموقع للشاشة الرئيسية أولاً (شوف التعليمات فوق)");return}
+    try{P.msg("⏳ ...");await pushSave([...P.sel]);pLS.set("dmc_push_seen",1);toast("تم تفعيل الإشعارات ✓");close()}
+    catch(e){P.msg(e&&e.message==="denied"?"❌ الإشعارات ممنوعة فالمتصفح. فعّلها من إعدادات الموقع (🔒 جنب العنوان).":"❌ تعذّر التفعيل، عاود من بعد.")}};
+}
+function canShowPush(){return PUSH_OK()&&Notification.permission!=="denied"&&!pLS.get("dmc_push_seen",0)&&!(PUSH_IOS()&&!PUSH_STANDALONE())}
+setTimeout(()=>{try{if(canShowPush()&&S.matches)pushModal()}catch(_){}},3500);
+VIRT.notif=()=>`<div class="panel" style="margin-bottom:10px"><b style="font-size:18px">🔔 إشعاراتي</b><div style="font-size:14px;opacity:.85;margin-top:4px" data-pst>...</div></div><div id="pushtab"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" data-psave type="button" style="background:#1f7a3a;color:#fff;font-weight:700">حفظ / تفعيل</button><button class="btn" data-ptest type="button">إشعار تجريبي</button><button class="btn" data-poff type="button">إيقاف الإشعارات</button></div>`;
+let PUSHP=null;
+async function pushTabInit(){
+  const h=document.getElementById("pushtab");if(!h||h.dataset.ok)return;h.dataset.ok=1;
+  PUSHP=pushPanel(h);
+  const st=document.querySelector("[data-pst]"),s=await pushSubNow();
+  if(st)st.textContent=s&&Notification.permission==="granted"?"✅ الإشعارات مفعّلة على هاد الجهاز":"❌ الإشعارات غير مفعّلة";
+}
+new MutationObserver(()=>{if(S.tab==="notif"&&document.getElementById("pushtab")&&!document.getElementById("pushtab").dataset.ok)pushTabInit()}).observe(document.body,{childList:true,subtree:true});
+document.addEventListener("click",async e=>{
+  const b=e.target.closest("[data-psave],[data-ptest],[data-poff]");if(!b||!PUSHP)return;
+  const say=t=>PUSHP.msg(t);
+  try{
+    if(b.hasAttribute("data-psave")){
+      if(!PUSHP.sel.size){say("⚠️ اختار فريق واحد على الأقل");return}
+      if(PUSH_IOS()&&!PUSH_STANDALONE()){say("⚠️ خاصك تزيد الموقع للشاشة الرئيسية أولاً");return}
+      say("⏳ ...");await pushSave([...PUSHP.sel]);pLS.set("dmc_push_seen",1);say("✅ تم الحفظ، الإشعارات مفعّلة");const st=document.querySelector("[data-pst]");if(st)st.textContent="✅ الإشعارات مفعّلة على هاد الجهاز";
+    }else if(b.hasAttribute("data-ptest")){
+      const s=await pushSubNow();if(!s){say("⚠️ فعّل الإشعارات أولاً");return}
+      const r=await fetch("https://zntnpqrkzapbjvblqhxy.supabase.co/functions/v1/push-tick?test=1",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({endpoint:s.endpoint})});
+      say(r.ok?"📨 تم إرسال إشعار تجريبي، تسنى ثواني":"❌ تعذّر الإرسال (احفظ أولاً)");
+    }else{
+      const s=await pushSubNow();if(s){try{await sb.rpc("remove_push_sub",{p_endpoint:s.endpoint})}catch(_){}await s.unsubscribe()}
+      pLS.set("dmc_push_seen",1);say("🔕 تم إيقاف الإشعارات");const st=document.querySelector("[data-pst]");if(st)st.textContent="❌ الإشعارات غير مفعّلة";
+    }
+  }catch(err){say(err&&err.message==="denied"?"❌ الإشعارات ممنوعة فالمتصفح (إعدادات الموقع)":"❌ وقع خطأ، عاود")}
 });
 S.lang="ar";try{localStorage.removeItem("dmclang")}catch(_){}
 
