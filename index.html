@@ -3467,11 +3467,11 @@ function stadMatches(key){
 function vStade(){
   const key=S.stad,d=(S.stadiums||[]).find(x=>x.id===key)||{};const nm=d.name||S.stadN||"ملعب";
   const ms=stadMatches(key);const city=d.city||(ms.find(m=>m.city)||{}).city||"";
-  const cap=num(d.capacity);
+  const cap=num(d.capacity);const ctry=(d.country||"").trim();
   const img=d.image&&String(d.image).startsWith("data:image/")?`<img src="${esc(d.image)}" alt="" style="width:100%;max-height:240px;object-fit:cover;display:block">`:"";
-  let h=`<button class="btn ghost" data-stadb="1">‹ رجوع</button><div class="panel" style="padding:0;overflow:hidden">${img}<div style="background:linear-gradient(160deg,#16301a,#3f6a1d);color:#fff;padding:20px 16px;text-align:center"><div style="font-size:${img?"0":"40px"}">${img?"":"🏟️"}</div><h2 style="margin:6px 0 2px;color:#fff;font-size:24px">${esc(nm)}</h2>${city?`<div style="opacity:.9">📍 ${esc(city)}</div>`:""}</div><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:12px">${statTile(city||"—","المدينة")}${statTile(cap?cap.toLocaleString("en"):"—","السعة (متفرج)")}</div></div>`;
+  let h=`<button class="btn ghost" data-stadb="1">‹ رجوع</button><div class="panel" style="padding:0;overflow:hidden">${img}<div style="background:linear-gradient(160deg,#16301a,#3f6a1d);color:#fff;padding:20px 16px;text-align:center"><div style="font-size:${img?"0":"40px"}">${img?"":"🏟️"}</div><h2 style="margin:6px 0 2px;color:#fff;font-size:24px">${esc(nm)}</h2>${city||ctry?`<div style="opacity:.9">📍 ${esc([city,ctry].filter(Boolean).join("، "))}</div>`:""}</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px">${statTile(city||"—","المدينة")}${statTile(ctry?(flag(ctry).startsWith("<span")?flag(ctry)+" ":"")+esc(ctry):"—","البلد")}${statTile(cap?cap.toLocaleString("en"):"—","السعة (متفرج)")}</div></div>`;
   h+=`<div class="panel"><h2>⚽ المباريات التي لعبت في هذا الملعب</h2>${ms.length?ms.map(m=>`<div class="match" style="margin:0 0 8px"><div class="score"><div class="t">${esc(m.home)}</div><div class="r">${m.hg==null?"—":num(m.hg)+" - "+num(m.ag)}</div><div class="t">${esc(m.away)}</div></div><div class="sc"><div class="muted" style="text-align:center;font-size:13px" data-nostad="1">${esc(m.date||"")}${m.comp?" · "+esc(m.comp):""}</div></div></div>`).join(""):`<span class="muted">لا مباريات مسجلة في هذا الملعب بعد.</span>`}</div>`;
-  if(S.admin)h+=`<div class="panel"><h2>✏️ معلومات الملعب</h2><form class="grid" data-stadf="${esc(key)}"><label>الاسم<input name="name" value="${esc(nm)}" required maxlength="80"></label><label>المدينة<input name="city" value="${esc(city)}" maxlength="60"></label><label>السعة<input name="capacity" type="number" min="0" step="1" value="${cap||""}"></label><label>صورة الملعب<input name="image" type="file" accept="image/*"></label><div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap"><button class="btn">حفظ</button>${d.image?`<button type="button" class="btn ghost" data-stadrmimg="${esc(key)}">حذف الصورة</button>`:""}${d.id?`<button type="button" class="btn red" data-stadrm="${esc(key)}">حذف بروفيل الملعب</button>`:""}</div></form></div>`;
+  if(S.admin)h+=`<div class="panel"><h2>✏️ معلومات الملعب</h2><form class="grid" data-stadf="${esc(key)}"><label>الاسم<input name="name" value="${esc(nm)}" required maxlength="80"></label><label>المدينة<input name="city" value="${esc(city)}" maxlength="60"></label><label>البلد<input name="country" list="stcl" value="${esc(ctry)}" maxlength="60" placeholder="مثال: أستراليا"><datalist id="stcl">${Object.keys(typeof ISO!=="undefined"?ISO:{}).map(k=>`<option value="${esc(k)}">`).join("")}</datalist></label><label>السعة<input name="capacity" type="number" min="0" step="1" value="${cap||""}"></label><label>صورة الملعب<input name="image" type="file" accept="image/*"></label><div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap"><button class="btn">حفظ</button>${d.image?`<button type="button" class="btn ghost" data-stadrmimg="${esc(key)}">حذف الصورة</button>`:""}${d.id?`<button type="button" class="btn red" data-stadrm="${esc(key)}">حذف بروفيل الملعب</button>`:""}</div></form></div>`;
   return h;
 }
 VIRT.stade=()=>canSee()?vStade():lockView();
@@ -3479,7 +3479,7 @@ VIRT.stade=()=>canSee()?vStade():lockView();
 document.addEventListener("click",async e=>{
   const t=e.target.closest&&e.target.closest("[data-stad]");
   if(t){const nm=t.dataset.stad,id=stId(nm);
-    if(S.admin&&!(S.stadiums||[]).some(x=>x.id===id)){try{await w(()=>S.db.doc("stadiums/"+id).set({name:nm,city:"",capacity:"",image:""}))}catch(_){}}
+    if(S.admin&&!(S.stadiums||[]).some(x=>x.id===id)){try{await w(()=>S.db.doc("stadiums/"+id).set({name:nm,city:"",country:"",capacity:"",image:""}))}catch(_){}}
     S.stadRet={tab:S.tab,xt:S.xt,pl:S.pl,club:S.club,cp:S.cp};S.stad=id;S.stadN=nm;S.tab="stade";render();scrollTo(0,0);return}
   if(e.target.closest&&e.target.closest("[data-stadb]")){const r=S.stadRet||{tab:"nt"};S.tab=r.tab||"nt";S.xt=r.xt||null;S.pl=r.pl||null;S.club=r.club||null;S.cp=r.cp||null;S.stad=null;render();return}
   const ri=e.target.closest&&e.target.closest("[data-stadrmimg]");
@@ -3494,7 +3494,7 @@ document.addEventListener("submit",async e=>{
   let image=old.image||"";const file=f.querySelector('input[type=file]');
   try{if(file&&file.files&&file.files[0])image=await shrink(file.files[0])}catch(_){toast("تعذّر قراءة الصورة");return}
   const {id:_i,...rest}=old;
-  try{await w(()=>S.db.doc("stadiums/"+id).set({...rest,name:(d.name||"").trim(),city:(d.city||"").trim(),capacity:d.capacity===""?"":num(d.capacity),image}));S.stadN=(d.name||"").trim();toast("تم الحفظ ✓");render()}catch(_){}
+  try{await w(()=>S.db.doc("stadiums/"+id).set({...rest,name:(d.name||"").trim(),city:(d.city||"").trim(),country:(d.country||"").trim(),capacity:d.capacity===""?"":num(d.capacity),image}));S.stadN=(d.name||"").trim();toast("تم الحفظ ✓");render()}catch(_){}
 });
 
 /* ================= بروفيل الحكم (الجنسية، تاريخ الميلاد، المباريات التي قادها) ================= */
